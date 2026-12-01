@@ -1,18 +1,15 @@
 "use client";
 
 // src/components/Layout/Sidebar.jsx
-// ---------------------------------------------------------------------------
-// Collapsible + resizable navigation rail.
-//
-// - Collapse: toggle to an icon-only rail (persisted in localStorage).
-// - Resize: a drag handle on the rail's inner edge lets the user widen/narrow
-//   the rail (persisted, clamped between min/max).
+// Mobile-first navigation rail:
+// - On mobile (<lg): off-canvas drawer, slides in from the right with an
+//   overlay. Full width, no resize handle.
+// - On desktop (≥lg): persistent rail, collapsible to icon-only, drag-to-resize.
 // - The rail always sits on the right; the app never flips to LTR.
 // - Nav labels are localised (French / Arabic) via the i18n context.
-// ---------------------------------------------------------------------------
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useAppQuery } from "@/lib/useAppQuery";
 import { usePathname } from "next/navigation";
 import { NavLink } from "@/lib/router";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -29,7 +26,7 @@ const MIN_W = 76; // icon-only rail
 const MAX_W = 320;
 const STORE_KEY = "matjari.sidebarWidth";
 const COLLAPSE_KEY = "matjari.sidebarCollapsed";
-const DEFAULT_W = 264;
+const DEFAULT_W = 240; // smaller default for mobile-first
 
 function calculateDaysLeft(expiresAt) {
   if (!expiresAt) return 0;
@@ -56,22 +53,19 @@ export default function Sidebar({ mobileOpen, onCloseMobile }) {
   const { user, permissions, logout } = useAuth();
   const { isManager, isEmployee, isClient } = usePermissions();
   const { theme, toggleTheme } = useTheme();
-  const { t, isAr } = useI18n();
+  const { t } = useI18n();
   const pathname = usePathname();
 
   const [width, setWidth] = useState(readWidth);
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const dragging = useRef(false);
 
-  const { data: dashboardData } = useQuery({
+  const { data: dashboardData } = useAppQuery({
     queryKey: ["dashboard-stats"],
     queryFn: getDashboardStats,
-    // Stats are cached on the backend for 30s — match that so we don't
-    // hammer the API. No polling, no per-second refetch.
     staleTime: 30_000,
     refetchOnWindowFocus: false,
     refetchOnMount: false,
-    gcTime: 5 * 60_000,
   });
 
   // Persist width + collapse state.
@@ -89,7 +83,7 @@ export default function Sidebar({ mobileOpen, onCloseMobile }) {
 
   const toggleCollapse = useCallback(() => setCollapsed((c) => !c), []);
 
-  // Drag-to-resize.
+  // Drag-to-resize (desktop only).
   const onPointerDown = useCallback((e) => {
     dragging.current = true;
     e.preventDefault();
@@ -98,7 +92,6 @@ export default function Sidebar({ mobileOpen, onCloseMobile }) {
 
     const move = (ev) => {
       if (!dragging.current) return;
-      // RTL: the rail is on the right, so dragging left widens it.
       const delta = startX - ev.clientX;
       const next = Math.min(MAX_W, Math.max(MIN_W, startW + delta));
       setWidth(next);
@@ -174,20 +167,20 @@ export default function Sidebar({ mobileOpen, onCloseMobile }) {
       {/* Mobile overlay */}
       {mobileOpen && (
         <div
-          className="fixed inset-0 bg-black/40 z-40 lg:hidden animate-fade-in"
+          className="fixed inset-0 bg-black/50 z-40 lg:hidden animate-fade-in"
           onClick={onCloseMobile}
           aria-hidden="true"
         />
       )}
 
       <aside
-        className={`fixed lg:relative inset-y-0 end-0 z-50 bg-rail text-rail-fg flex flex-col flex-shrink-0 h-full overflow-hidden shadow-lg lg:shadow-none ${
+        className={`fixed lg:relative inset-y-0 end-0 z-50 bg-rail text-rail-fg flex flex-col flex-shrink-0 h-full overflow-hidden shadow-2xl lg:shadow-none transition-transform duration-300 ease-out ${
           mobileOpen ? "translate-x-0" : "translate-x-full lg:translate-x-0"
         }`}
         style={{ width: effectiveWidth }}
       >
         {/* Brand + collapse toggle */}
-        <div className="flex items-center gap-3 px-4 py-4 border-b border-white/10 flex-shrink-0">
+        <div className="flex items-center gap-3 px-3 sm:px-4 py-3 sm:py-4 border-b border-white/10 flex-shrink-0">
           <div className="w-9 h-9 rounded-md bg-accent text-accent-fg flex items-center justify-center shadow-sm flex-shrink-0">
             <Icon name="store" size={18} />
           </div>
@@ -203,19 +196,23 @@ export default function Sidebar({ mobileOpen, onCloseMobile }) {
             onClick={toggleCollapse}
             aria-label={collapsed ? t("common.open") : t("common.close")}
             title={collapsed ? t("common.open") : t("common.close")}
-            className="text-rail-muted hover:text-white transition-colors p-1.5 rounded-md hover:bg-white/5 flex-shrink-0"
+            className="hidden lg:flex text-rail-muted hover:text-white transition-colors p-1.5 rounded-md hover:bg-white/5 flex-shrink-0"
           >
-            <Icon
-              name={collapsed ? "chevronRight" : "chevronLeft"}
-              size={16}
-              className={isAr ? "" : ""}
-            />
+            <Icon name={collapsed ? "chevronRight" : "chevronLeft"} size={16} />
+          </button>
+          {/* Mobile close */}
+          <button
+            onClick={onCloseMobile}
+            aria-label={t("common.close")}
+            className="lg:hidden text-rail-muted hover:text-white p-1.5 rounded-md hover:bg-white/5 flex-shrink-0"
+          >
+            <Icon name="x" size={18} />
           </button>
         </div>
 
         {/* Plan strip */}
         {showLabels && (
-          <div className="px-4 py-3 bg-white/5 border-b border-white/10 flex-shrink-0">
+          <div className="px-3 sm:px-4 py-2.5 bg-white/5 border-b border-white/10 flex-shrink-0">
             <div className="flex justify-between items-center text-[11px]">
               <span className="text-rail-muted">{t("dashboard.plan")}</span>
               <span className="font-semibold text-accent">
@@ -229,7 +226,7 @@ export default function Sidebar({ mobileOpen, onCloseMobile }) {
                   daysLeft <= 7 ? "text-danger" : "text-white/80"
                 }`}
               >
-                {daysLeft} {isAr ? "يوم" : "jour"}
+                {daysLeft} {daysLeft !== 1 ? (t("common.days") || "jours") : (t("common.day") || "jour")}
               </span>
             </div>
             {expiresAt && (
@@ -241,8 +238,8 @@ export default function Sidebar({ mobileOpen, onCloseMobile }) {
           </div>
         )}
 
-        {/* Nav */}
-        <nav className="flex-1 overflow-y-auto no-scrollbar py-4 px-2">
+        {/* Nav — large touch targets on mobile */}
+        <nav className="flex-1 overflow-y-auto no-scrollbar py-3 px-2">
           {showLabels && (
             <p className="px-2 mb-2 text-[10px] font-semibold text-rail-muted uppercase tracking-[0.14em]">
               {t("nav.section.main")}
@@ -255,14 +252,14 @@ export default function Sidebar({ mobileOpen, onCloseMobile }) {
               <NavLink
                 key={item.to}
                 to={item.to}
-                onClick={() => window.innerWidth < 1024 && onCloseMobile?.()}
+                onClick={() => onCloseMobile?.()}
                 className={
                   active
-                    ? "flex items-center gap-3 px-3 py-2.5 rounded-md mb-0.5 transition-colors text-sm font-medium bg-white/10 text-white"
-                    : "flex items-center gap-3 px-3 py-2.5 rounded-md mb-0.5 transition-colors text-sm font-medium text-rail-muted hover:bg-white/5 hover:text-white"
+                    ? "flex items-center gap-3 px-3 py-3 rounded-lg mb-0.5 transition-colors text-sm font-medium bg-white/10 text-white"
+                    : "flex items-center gap-3 px-3 py-3 rounded-lg mb-0.5 transition-colors text-sm font-medium text-rail-muted hover:bg-white/5 hover:text-white"
                 }
               >
-                <Icon name={item.icon} size={18} className="w-5 justify-center flex-shrink-0" />
+                <Icon name={item.icon} size={20} className="w-5 justify-center flex-shrink-0" />
                 {showLabels && <span className="flex-1 truncate">{item.label}</span>}
               </NavLink>
             );
@@ -308,7 +305,7 @@ export default function Sidebar({ mobileOpen, onCloseMobile }) {
           </div>
         </div>
 
-        {/* Resize handle — only meaningful when expanded */}
+        {/* Resize handle — desktop only */}
         {!collapsed && (
           <div
             onPointerDown={onPointerDown}
@@ -320,15 +317,6 @@ export default function Sidebar({ mobileOpen, onCloseMobile }) {
             <span className="resize-grip" />
           </div>
         )}
-
-        {/* Mobile close button */}
-        <button
-          onClick={onCloseMobile}
-          aria-label={t("common.close")}
-          className="lg:hidden absolute top-3 start-3 text-rail-muted hover:text-white p-1.5"
-        >
-          <Icon name="x" size={20} />
-        </button>
       </aside>
     </>
   );

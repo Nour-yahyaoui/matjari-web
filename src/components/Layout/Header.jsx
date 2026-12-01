@@ -1,5 +1,8 @@
 "use client";
 
+// Mobile-first header: compact by default, search appears at md+, logo text
+// appears at sm+, user name appears at sm+.
+
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "@/lib/router";
 import { useTheme } from "@/contexts/ThemeContext";
@@ -39,25 +42,26 @@ export default function Header({ onHamburgerClick }) {
   };
 
   return (
-    <header className="flex items-center justify-between gap-3 px-4 sm:px-6 h-16 bg-surface border-b border-rule shadow-sm z-20 flex-shrink-0">
+    <header className="flex items-center justify-between gap-2 sm:gap-3 px-3 sm:px-4 md:px-6 h-14 sm:h-16 bg-surface border-b border-rule shadow-sm z-20 flex-shrink-0">
       {/* Logo + hamburger */}
-      <div className="flex items-center gap-2.5">
+      <div className="flex items-center gap-2 sm:gap-2.5">
         <button
           onClick={onHamburgerClick}
           aria-label={t("nav.section.main")}
-          className="lg:hidden text-ink-2 hover:text-ink rounded-md p-2 hover:bg-sunken transition-colors"
+          className="lg:hidden text-ink-2 hover:text-ink rounded-md p-2 hover:bg-sunken transition-colors flex-shrink-0"
         >
           <Icon name="menu" size={20} />
         </button>
-        <div className="w-9 h-9 rounded-md bg-rail text-white flex items-center justify-center shadow-sm">
-          <Icon name="store" size={18} />
+        <div className="w-8 sm:w-9 h-8 sm:h-9 rounded-md bg-rail text-white flex items-center justify-center shadow-sm flex-shrink-0">
+          <Icon name="store" size={16} className="sm:hidden" />
+          <Icon name="store" size={18} className="hidden sm:block" />
         </div>
-        <span className="text-base font-semibold text-ink hidden sm:block truncate max-w-[160px]">
+        <span className="text-sm sm:text-base font-semibold text-ink hidden sm:block truncate max-w-[160px]">
           <Bidi text={user?.storeName || t("app.name")} />
         </span>
       </div>
 
-      {/* Search */}
+      {/* Search — md+ only, takes available space */}
       <form onSubmit={handleSearch} className="relative hidden md:flex flex-1 max-w-md mx-auto">
         <Icon
           name="search"
@@ -75,26 +79,28 @@ export default function Header({ onHamburgerClick }) {
       </form>
 
       {/* Right cluster */}
-      <div className="flex items-center gap-1.5 sm:gap-2">
-        {/* Language switch — visible French/Arabic toggle */}
+      <div className="flex items-center gap-1 sm:gap-2">
+        {/* Language switch */}
         <button
           onClick={toggleLang}
           aria-label={isAr ? otherLang.label : otherLang.label}
-          title={isAr ? t("lang.switchTo") : t("lang.switchTo")}
-          className="text-xs font-semibold text-ink-2 hover:text-accent hover:bg-accent-soft rounded-md px-2.5 py-1.5 transition-colors"
+          title={t("lang.switchTo")}
+          className="text-xs font-semibold text-ink-2 hover:text-accent hover:bg-accent-soft rounded-md px-2 py-1.5 transition-colors"
         >
           {isAr ? "FR" : "ع"}
         </button>
 
+        {/* Theme toggle */}
         <button
           onClick={toggleTheme}
           aria-label={t("theme.toggle")}
           title={t("theme.toggle")}
-          className="text-ink-2 hover:text-ink rounded-md p-2 hover:bg-sunken transition-colors"
+          className="text-ink-2 hover:text-ink rounded-md p-2 hover:bg-sunken transition-colors flex-shrink-0"
         >
           <Icon name={theme === "dark" ? "sun" : "moon"} size={18} />
         </button>
 
+        {/* User menu */}
         <div className="relative" ref={menuRef}>
           <button
             onClick={() => setMenuOpen((o) => !o)}
@@ -105,10 +111,10 @@ export default function Header({ onHamburgerClick }) {
             <span className="text-xs font-medium text-ink-2 hidden sm:block truncate max-w-[90px]">
               <Bidi text={name} />
             </span>
-            <div className="w-8 h-8 rounded-full bg-rail text-white flex items-center justify-center text-xs font-bold border border-rule">
+            <div className="w-8 h-8 rounded-full bg-rail text-white flex items-center justify-center text-xs font-bold border border-rule flex-shrink-0">
               {initials(name)}
             </div>
-            <Icon name="chevronRight" size={14} className="text-muted" />
+            <Icon name="chevronRight" size={14} className="text-muted hidden sm:block" />
           </button>
 
           {menuOpen && (
