@@ -1,29 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  experimental: {
-    // Disable minification to get readable stack traces during build
-    serverActions: {
-      bodySizeLimit: "5mb",
-    },
-  },
-  // Try to get better error output
-  turbopack: {
-    resolveAlias: {
-      "@/*": {
-        base: "./src/*",
-      },
-    },
-  },
-  async rewrites() {
-    const backend = process.env.BACKEND_URL || "https://matjari-backend.vercel.app";
-    return [
-      {
-        source: "/api/:path*",
-        destination: `${backend}/api/:path*`,
-      },
-    ];
-  },
+  // API calls go directly to NEXT_PUBLIC_BACKEND_URL (see src/api/client.js).
+  // No /api rewrite is needed — this avoids ERR_TOO_MANY_REDIRECTS loops.
 };
 
 export default nextConfig;

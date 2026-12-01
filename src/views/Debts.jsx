@@ -184,7 +184,7 @@ export default function Debts() {
       <PageHeader
         title="الديون"
         subtitle="إدارة ديون العملاء والسداد"
-        icon="hand"
+        icon="hand-coins"
         action={
           <div className="flex gap-2 flex-wrap">
             <Button variant="outline" icon="download" onClick={() => exportMut.mutate()} loading={exportMut.isPending}>تصدير</Button>
