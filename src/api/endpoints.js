@@ -77,25 +77,26 @@ export const getFinancialSummary = (params) => api.get('/api/financials/summary'
 export const getDailyReport = () => api.get('/api/reports/daily').then((r) => r.data)
 
 // ---- BARCODE ----
-export const scanBarcode = async (barcode, action = 'pos-add') => {
-  const token = localStorage.getItem('pos_token')
+export const scanBarcode = async (barcode, action = "pos-add") => {
+  const token = window.localStorage.getItem("pos_token");
   if (!token) {
-    throw new Error('No token found')
+    throw new Error("No token found");
   }
 
-  const url = `https://opalex1234.vercel.app/api/barcode?barcode=${encodeURIComponent(barcode)}&action=${action}`
-  
-  const response = await fetch(url, {
-    headers: {
-      'Authorization': `Bearer ${token}`,
-      'Accept': 'application/json',
+  const response = await fetch(
+    `/api/barcode?barcode=${encodeURIComponent(barcode)}&action=${action}`,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: "application/json",
+      },
     }
-  })
+  );
 
-  if (!response.ok) {
-    const data = await response.json()
-    throw new Error(data.error || 'Failed to scan barcode')
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !data.success) {
+    throw new Error(data.error || "فشل قراءة الباركود");
   }
 
-  return response.json()
-}
+  return data;
+};

@@ -1,5 +1,5 @@
 // src/components/UI/UpgradeModal.jsx
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "@/lib/router";
 import Modal from "./Modal";
 import Button from "./Button";
 import Icon from "./Icon";

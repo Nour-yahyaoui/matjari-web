@@ -1,0 +1,6 @@
+# Matjari robots.txt
+User-agent: *
+Allow: /
+
+# Sitemap
+Sitemap: https://matjari.app/sitemap.xml

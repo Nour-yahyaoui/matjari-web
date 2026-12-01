@@ -1,0 +1,331 @@
+@import "tailwindcss";
+
+/*
+ * matjari — design system "Cobalt Dusk"
+ * A modern POS dashboard identity: a deep midnight-navy rail, clean cool
+ * surfaces, a vivid amber-coral primary accent, mint success, and soft layered
+ * shadows. Deliberately distinct from any prior palette — no warm paper, no
+ * ledger green. Tokens are semantic and themed (light + dark) in one place.
+ */
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-sunken: var(--sunken);
+
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-muted: var(--muted);
+
+  --color-rule: var(--rule);
+  --color-rule-soft: var(--rule-soft);
+
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+
+  --color-rail: var(--rail);
+  --color-rail-2: var(--rail-2);
+  --color-rail-muted: var(--rail-muted);
+  --color-rail-fg: var(--rail-fg);
+
+  --font-sans: var(--font-sans);
+  --font-arabic: var(--font-arabic);
+  --font-mono: var(--font-mono);
+
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
+
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
+}
+
+:root {
+  color-scheme: light;
+
+  --canvas: #f4f6fb;
+  --surface: #ffffff;
+  --surface-2: #f7f8fc;
+  --sunken: #eef1f8;
+
+  --ink: #131a2b;
+  --ink-2: #475067;
+  --muted: #8b93a7;
+
+  --rule: #e2e6f0;
+  --rule-soft: #edf0f7;
+
+  --accent: #f97316;
+  --accent-hover: #ea580c;
+  --accent-fg: #ffffff;
+  --accent-soft: #fff3e9;
+
+  --success: #10b981;
+  --success-soft: #e7f8f1;
+  --warning: #f59e0b;
+  --warning-soft: #fdf3e0;
+  --danger: #ef4444;
+  --danger-soft: #fdeaea;
+  --info: #3b82f6;
+  --info-soft: #e8f0fe;
+
+  --rail: #161d2e;
+  --rail-2: #1e2740;
+  --rail-muted: #8b96ad;
+  --rail-fg: #e8ecf6;
+
+  --font-sans: var(--font-inter), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-arabic: var(--font-cairo), var(--font-inter), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, "SFMono-Regular", monospace;
+
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.25rem;
+
+  --shadow-sm: 0 1px 2px rgba(19, 26, 43, 0.06);
+  --shadow-md: 0 4px 16px rgba(19, 26, 43, 0.08);
+  --shadow-lg: 0 12px 32px rgba(19, 26, 43, 0.12);
+}
+
+.dark {
+  color-scheme: dark;
+
+  --canvas: #0e1320;
+  --surface: #181f30;
+  --surface-2: #1d2438;
+  --sunken: #232b42;
+
+  --ink: #f3f5fb;
+  --ink-2: #b9c1d6;
+  --muted: #828ca6;
+
+  --rule: #2c3450;
+  --rule-soft: #232b42;
+
+  --accent: #fb923c;
+  --accent-hover: #fdba74;
+  --accent-fg: #1a1206;
+  --accent-soft: #2a1c0e;
+
+  --success: #34d399;
+  --success-soft: #0f2a24;
+  --warning: #fbbf24;
+  --warning-soft: #2a2008;
+  --danger: #f87171;
+  --danger-soft: #2a1414;
+  --info: #60a5fa;
+  --info-soft: #14223a;
+
+  --rail: #0b1018;
+  --rail-2: #131a28;
+  --rail-muted: #6b7693;
+  --rail-fg: #c4ccdf;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.55);
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  padding: 0;
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+[lang="ar"] {
+  font-family: var(--font-arabic);
+}
+
+::selection {
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+/* Scrollbars — slim and on-brand */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--rule) transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--rule);
+  border-radius: 999px;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--muted);
+}
+
+/* Reusable primitives */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.input-field {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  padding: 0.625rem 0.875rem;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.input-field::placeholder {
+  color: var(--muted);
+  opacity: 0.85;
+}
+.input-field:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.input-field:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.focus-ring:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--accent-soft), 0 0 0 1px var(--accent);
+}
+
+/* Animations */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes scaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.animate-fade-in-up {
+  animation: fadeInUp 0.35s ease both;
+}
+.animate-fade-in {
+  animation: fadeIn 0.3s ease both;
+}
+.animate-scale-in {
+  animation: scaleIn 0.2s ease both;
+}
+
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--sunken);
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--surface) 70%, transparent),
+    transparent
+  );
+  animation: shimmer 1.6s infinite;
+}
+
+/* Drag resize handle */
+.resize-handle {
+  cursor: col-resize;
+  position: relative;
+  flex-shrink: 0;
+}
+.resize-handle::after {
+  content: "";
+  position: absolute;
+  inset: 0 -3px;
+}
+.resize-handle:hover .resize-grip,
+.resize-handle:active .resize-grip {
+  background: var(--accent);
+}
+.resize-grip {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 4px;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--rule);
+  transition: background 0.15s;
+}
+
+/* bidi-kit isolation wrapper */
+.bidi-run {
+  unicode-bidi: isolate;
+}
+
+/* Hide scrollbar utility for horizontal scrollers */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
