@@ -1,14 +1,17 @@
+// src/pages/Stores.jsx
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import toast from 'react-hot-toast'
+import PageHeader from '../components/UI/PageHeader'
+import Card, { EmptyState } from '../components/UI/Card'
+import Button from '../components/UI/Button'
+import Modal from '../components/UI/Modal'
+import { Input } from '../components/UI/Field'
+import Icon from '../components/UI/Icon'
+import toast from '../lib/toast'
 import { getStores, createStore, switchStore } from '../api/endpoints'
 import { usePermissions } from '../hooks/usePermissions'
 import { useAuth } from '../contexts/AuthContext'
-import PageHeader from '../components/UI/PageHeader'
-import Card from '../components/UI/Card'
-import Button from '../components/UI/Button'
-import Modal from '../components/UI/Modal'
-import { Input } from '../components/UI/Input'
+import { withDefaults, toErrorMessage } from '../lib/payload'
 
 export default function Stores() {
   const { canManageStores } = usePermissions()
@@ -31,7 +34,7 @@ export default function Stores() {
       setModalOpen(false)
       setForm({ name: '', address: '' })
     },
-    onError: (e) => toast.error(e?.response?.data?.error || 'فشلت العملية'),
+    onError: (e) => toast.error(toErrorMessage(e, 'فشلت العملية')),
   })
 
   const switchMut = useMutation({
@@ -40,15 +43,11 @@ export default function Stores() {
       toast.success('تم التبديل إلى المتجر المحدد')
       if (data?.token) updateUserToken(data.token, data.user)
     },
-    onError: (e) => toast.error(e?.response?.data?.error || 'فشلت العملية'),
+    onError: (e) => toast.error(toErrorMessage(e, 'فشلت العملية')),
   })
 
   if (!canManageStores) {
-    return (
-      <Card className="p-8 text-center text-sm text-gray-500 dark:text-gray-400">
-        هذه الميزة متاحة فقط لخطة Premium
-      </Card>
-    )
+    return <Card className="p-8 text-center text-sm text-ink-2">هذه الميزة متاحة فقط لخطة Premium</Card>
   }
 
   const stores = data?.items || data?.stores || []
@@ -58,30 +57,35 @@ export default function Stores() {
       <PageHeader
         title="المتاجر"
         subtitle="إدارة المتاجر المتعددة والتبديل بينها"
-        action={<Button icon="fa-solid fa-plus" onClick={() => setModalOpen(true)}>إنشاء متجر</Button>}
+        icon="store"
+        action={<Button icon="plus" onClick={() => setModalOpen(true)}>إنشاء متجر</Button>}
       />
 
-      {isLoading && <p className="text-xs text-gray-400">جارِ التحميل...</p>}
+      {isLoading && <p className="text-xs text-muted">جارِ التحميل...</p>}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {stores.map((store) => (
           <Card key={store.id} className="p-5 flex flex-col gap-3">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-[#445b7a]/10 text-[#445b7a] dark:text-blue-400 flex items-center justify-center">
-                <i className="fa-solid fa-store" />
+              <div className="w-10 h-10 rounded-lg bg-accent-soft text-accent flex items-center justify-center">
+                <Icon name="store" size={18} />
               </div>
-              <div>
-                <p className="text-sm font-bold text-gray-800 dark:text-white">{store.name}</p>
-                <p className="text-xs text-gray-400">{store.address}</p>
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-ink truncate">{store.name}</p>
+                <p className="text-xs text-muted truncate">{store.address || '—'}</p>
               </div>
             </div>
-            <Button variant="outline" onClick={() => switchMut.mutate(store.id)} loading={switchMut.isPending}>
-              التبديل لهذا المتجر
-            </Button>
+            <div className="mt-auto">
+              <Button variant="outline" icon="swap" onClick={() => switchMut.mutate(store.id)} loading={switchMut.isPending}>
+                التبديل لهذا المتجر
+              </Button>
+            </div>
           </Card>
         ))}
         {!isLoading && stores.length === 0 && (
-          <Card className="p-8 text-center text-sm text-gray-500 dark:text-gray-400 col-span-full">لا توجد متاجر بعد</Card>
+          <Card className="col-span-full">
+            <EmptyState icon="store" title="لا توجد متاجر بعد" description="أنشئ متجرك الأول لتبدأ" />
+          </Card>
         )}
       </div>
 
@@ -92,12 +96,22 @@ export default function Stores() {
         footer={
           <>
             <Button variant="ghost" onClick={() => setModalOpen(false)}>إلغاء</Button>
-            <Button loading={createMut.isPending} onClick={() => createMut.mutate(form)}>حفظ</Button>
+            <Button
+              loading={createMut.isPending}
+              onClick={() => {
+                if (!form.name.trim()) { toast.error('اسم المتجر مطلوب'); return }
+                createMut.mutate(withDefaults({ name: form.name, address: form.address }, { address: '' }))
+              }}
+            >
+              حفظ
+            </Button>
           </>
         }
       >
-        <Input label="اسم المتجر" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
-        <Input label="العنوان" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
+        <div className="space-y-4">
+          <Input label="اسم المتجر" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
+          <Input label="العنوان" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
+        </div>
       </Modal>
     </>
   )
