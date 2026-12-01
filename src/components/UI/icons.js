@@ -31,6 +31,7 @@ import eye from "actix-icons/icon/eye";
 import eyeOff from "actix-icons/icon/eye-off";
 import key from "actix-icons/icon/key";
 import bolt from "actix-icons/icon/bolt";
+import mail from "actix-icons/icon/mail";
 import alertTriangle from "actix-icons/icon/triangle-exclamation-point";
 import rotateCcw from "actix-icons/icon/rotate-ccw";
 import list from "actix-icons/icon/list";
@@ -145,6 +146,7 @@ export const ICONS = {
   circleDollar: circleDollar,
   dollar: dollarSign,
   handCoins: handCoins,
+  "hand-coins": handCoins,
   creditCard: creditCard,
   truck: truck,
   box: box,
@@ -159,6 +161,7 @@ export const ICONS = {
   lock: lock,
   download: download,
   chartBar: chartBar,
+  "chart-bar": chartBar,
   chartLine: chartLine,
   activity: activity,
   trendingUp: trendingUp,
@@ -180,6 +183,7 @@ export const ICONS = {
   swap: arrowLeftRight,
   swapHorizontal: arrowLeftRight,
   messageCircle: messageCircle,
+  mail: mail,
   chartSimple: chartBar,
   userTie: userCog,
   hash: hash,

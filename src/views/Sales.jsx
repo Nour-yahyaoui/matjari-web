@@ -18,7 +18,7 @@ import { usePagination } from "../hooks/usePagination";
 import { formatMoney, formatDateTime } from "../lib/format";
 import { toErrorMessage } from "../lib/payload";
 
-const API_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "https://matjari-backend.vercel.app";
+const API_URL = "";
 const getToken = () => localStorage.getItem("pos_token");
 
 async function apiCall(endpoint, options = {}) {

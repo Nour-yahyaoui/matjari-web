@@ -4,7 +4,6 @@ import { useNavigate } from '@/lib/router'
 import toast from '../lib/toast'
 import { login as loginApi } from '../api/endpoints'
 
-const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://matjari-backend.vercel.app'
 
 const AuthContext = createContext(null)
 
@@ -118,7 +117,7 @@ export function AuthProvider({ children }) {
     try {
       const token = localStorage.getItem('pos_token')
       if (token) {
-        await fetch(`${BACKEND}/api/auth/logout`, {
+        await fetch('/api/auth/logout', {
           method: 'POST',
           headers: { 'Authorization': `Bearer ${token}` }
         }).catch(() => {})
@@ -144,7 +143,7 @@ export function AuthProvider({ children }) {
       const token = localStorage.getItem('pos_token')
       if (!token) return false
 
-      const response = await fetch(`${BACKEND}/api/auth/validate-session`, {
+      const response = await fetch('/api/auth/validate-session', {
         headers: { 'Authorization': `Bearer ${token}` }
       })
       

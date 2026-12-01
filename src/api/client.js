@@ -1,13 +1,11 @@
 // src/api/client.js
 import axios from "axios";
 
-// Call the backend directly via NEXT_PUBLIC_BACKEND_URL (defaults to the
-// production backend). This bypasses the Next.js rewrite layer entirely,
-// avoiding ERR_TOO_MANY_REDIRECTS loops on Vercel where both apps handle /api/*.
-const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL || "https://matjari-backend.vercel.app";
-
+// All API calls use relative /api/* paths. A Next.js catch-all route
+// (src/app/api/[...path]/route.js) proxies them to the backend server-side,
+// so the browser only talks to the frontend's own domain — no CORS needed.
 const api = axios.create({
-  baseURL: BACKEND,
+  baseURL: "",
   timeout: 30000,
   headers: {
     "Content-Type": "application/json",
