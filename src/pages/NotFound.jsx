@@ -1,12 +1,16 @@
 import { Link } from 'react-router-dom'
+import Icon from '../components/UI/Icon'
 
 export default function NotFound() {
   return (
-    <div className="h-screen w-full flex flex-col items-center justify-center bg-[#f1f5f9] dark:bg-gray-900 gap-3">
-      <h1 className="text-5xl font-bold text-gray-300 dark:text-gray-600">404</h1>
-      <p className="text-sm text-gray-500 dark:text-gray-400">الصفحة غير موجودة</p>
-      <Link to="/dashboard" className="text-sm text-[#445b7a] dark:text-blue-400 hover:underline">
-        العودة إلى لوحة التحكم
+    <div className="h-screen w-full flex flex-col items-center justify-center bg-paper gap-3 p-6">
+      <p className="text-6xl font-bold text-rule tabular">404</p>
+      <p className="text-sm text-ink-2">الصفحة غير موجودة</p>
+      <Link
+        to="/dashboard"
+        className="inline-flex items-center gap-1.5 text-sm text-accent hover:underline"
+      >
+        <Icon name="dashboard" size={15} /> العودة إلى لوحة التحكم
       </Link>
     </div>
   )

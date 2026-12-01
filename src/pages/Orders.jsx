@@ -1,626 +1,548 @@
 // src/pages/Orders.jsx
-import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
-import toast from 'react-hot-toast'
-import { usePagination } from '../hooks/usePagination'
-import PageHeader from '../components/UI/PageHeader'
-import Card from '../components/UI/Card'
-import Button from '../components/UI/Button'
-import DataTable from '../components/UI/DataTable'
-import Pagination from '../components/UI/Pagination'
-import { Input } from '../components/UI/Input'
-import BarcodeInput from '../components/UI/BarcodeInput'
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import PageHeader from "../components/UI/PageHeader";
+import Card from "../components/UI/Card";
+import Button from "../components/UI/Button";
+import DataTable from "../components/UI/DataTable";
+import Pagination from "../components/UI/Pagination";
+import { Input } from "../components/UI/Field";
+import BarcodeInput from "../components/UI/BarcodeInput";
+import Icon from "../components/UI/Icon";
+import Bidi from "../components/UI/Bidi";
+import toast from "../lib/toast";
+import { usePagination } from "../hooks/usePagination";
+import { formatMoney, shortId } from "../lib/format";
+import {
+  ORDER_STATUS,
+  ORDER_STATUS_STYLE,
+} from "../lib/constants";
+import { withDefaults, toErrorMessage } from "../lib/payload";
 
-// ✅ HARDCODED API URL
-const API_URL = 'https://opalex1234.vercel.app'
+const API_URL = "https://opalex1234.vercel.app";
+const getToken = () => localStorage.getItem("pos_token");
 
-const getToken = () => localStorage.getItem('pos_token')
-
-// ✅ API CALL
-const apiCall = async (endpoint, options = {}) => {
-  const token = getToken()
-  if (!token) throw new Error('No authentication token found')
-
-  const url = `${API_URL}${endpoint}`
-  const response = await fetch(url, {
+async function apiCall(endpoint, options = {}) {
+  const token = getToken();
+  if (!token) throw new Error("No authentication token found");
+  const response = await fetch(`${API_URL}${endpoint}`, {
     ...options,
     headers: {
-      'Authorization': `Bearer ${token}`,
-      'Accept': 'application/json',
-      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+      Accept: "application/json",
+      "Content-Type": "application/json",
       ...options.headers,
     },
-  })
-
+  });
   if (!response.ok) {
-    const text = await response.text()
-    throw new Error(text || `HTTP ${response.status}`)
+    const text = await response.text();
+    throw new Error(text || `HTTP ${response.status}`);
   }
-
-  return response.json()
+  return response.json();
 }
 
-// ✅ FETCH ORDERS
 const fetchOrders = async (params = {}) => {
-  const token = getToken()
-  if (!token) throw new Error('No authentication token found')
-
-  const queryString = new URLSearchParams(params).toString()
-  const url = `${API_URL}/api/orders?${queryString}`
-  
-  const response = await fetch(url, {
+  const token = getToken();
+  const queryString = new URLSearchParams(params).toString();
+  const response = await fetch(`${API_URL}/api/orders?${queryString}`, {
     headers: {
-      'Authorization': `Bearer ${token}`,
-      'Accept': 'application/json',
-      'Content-Type': 'application/json',
-    }
-  })
-
+      Authorization: `Bearer ${token}`,
+      Accept: "application/json",
+      "Content-Type": "application/json",
+    },
+  });
   if (!response.ok) {
-    const text = await response.text()
-    throw new Error(`HTTP ${response.status}: ${text.substring(0, 100)}`)
+    const text = await response.text();
+    throw new Error(`HTTP ${response.status}: ${text.substring(0, 100)}`);
   }
+  return response.json();
+};
 
-  return response.json()
-}
-
-// ✅ STATUS CONSTANTS
-const STATUS_LABELS = {
-  pending: 'قيد الانتظار',
-  confirmed: 'مؤكد',
-  preparing: 'قيد التحضير',
-  ready: 'جاهز للتسليم',
-  delivered: 'تم التسليم',
-  cancelled: 'ملغي',
-}
-
-const STATUS_STYLES = {
-  pending: 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400',
-  confirmed: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400',
-  preparing: 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400',
-  ready: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400',
-  delivered: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400',
-  cancelled: 'bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400',
-}
-
-// ✅ ALLOWED TRANSITIONS
 const ALLOWED_TRANSITIONS = {
-  pending: ['confirmed', 'cancelled'],
-  confirmed: ['preparing', 'cancelled'],
-  preparing: ['ready', 'cancelled'],
-  ready: ['delivered', 'cancelled'],
+  pending: ["confirmed", "cancelled"],
+  confirmed: ["preparing", "cancelled"],
+  preparing: ["ready", "cancelled"],
+  ready: ["delivered", "cancelled"],
   delivered: [],
   cancelled: [],
-}
+};
 
 export default function Orders() {
-  const [tab, setTab] = useState('list')
+  const [tab, setTab] = useState("list");
 
   return (
     <>
-      <PageHeader title="الطلبات" subtitle="إدارة طلبات العملاء" />
+      <PageHeader title="الطلبات" subtitle="إدارة طلبات العملاء" icon="clipboard" />
 
       <div className="flex gap-2 mb-4 flex-wrap">
         <button
-          onClick={() => setTab('list')}
-          className={`px-4 py-2 text-xs font-medium rounded-lg ${
-            tab === 'list' ? 'bg-[#445b7a] text-white' : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700'
+          onClick={() => setTab("list")}
+          className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-md transition-colors ${
+            tab === "list"
+              ? "bg-accent text-accent-fg shadow-sm"
+              : "bg-surface text-ink-2 border border-rule hover:bg-surface-2"
           }`}
         >
-          <i className="fa-solid fa-list ml-1" /> قائمة الطلبات
+          <Icon name="list" size={15} /> قائمة الطلبات
         </button>
         <button
-          onClick={() => setTab('flat')}
-          className={`px-4 py-2 text-xs font-medium rounded-lg ${
-            tab === 'flat' ? 'bg-[#445b7a] text-white' : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700'
+          onClick={() => setTab("flat")}
+          className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-md transition-colors ${
+            tab === "flat"
+              ? "bg-accent text-accent-fg shadow-sm"
+              : "bg-surface text-ink-2 border border-rule hover:bg-surface-2"
           }`}
         >
-          <i className="fa-solid fa-pen ml-1" /> طلب يدوي
+          <Icon name="pencil" size={15} /> طلب يدوي
         </button>
       </div>
 
-      {tab === 'list' ? <OrderList /> : <FlatOrderForm />}
+      {tab === "list" ? <OrderList /> : <FlatOrderForm />}
     </>
-  )
+  );
 }
 
-// ============================================
-// ORDER LIST - SEARCH WITH BUTTON
-// ============================================
 function OrderList() {
-  const navigate = useNavigate()
-  const { page, limit, offset, goToPage } = usePagination(10)
-  
-  // ✅ Search state - separate from actual query
-  const [searchInput, setSearchInput] = useState('')  // What user types
-  const [searchQuery, setSearchQuery] = useState('')  // What we actually search
-  const [statusFilter, setStatusFilter] = useState('')
-  
-  const [orders, setOrders] = useState([])
-  const [total, setTotal] = useState(0)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
-  const [actionLoading, setActionLoading] = useState({})
+  const navigate = useNavigate();
+  const { page, limit, offset, goToPage } = usePagination(10);
 
-  // ✅ Load orders - uses searchQuery (not searchInput)
+  const [searchInput, setSearchInput] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+
+  const [orders, setOrders] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [actionLoading, setActionLoading] = useState({});
+
+  const loadParams = () => {
+    const params = { limit, offset };
+    if (searchQuery) params.search = searchQuery;
+    if (statusFilter) params.status = statusFilter;
+    return params;
+  };
+
   useEffect(() => {
+    let active = true;
     const loadOrders = async () => {
-      setLoading(true)
-      setError(null)
-      
+      setLoading(true);
+      setError(null);
       try {
-        const params = { limit, offset }
-        if (searchQuery) params.search = searchQuery
-        if (statusFilter) params.status = statusFilter
-        
-        const data = await fetchOrders(params)
-        const ordersList = data?.orders || []
-        const totalCount = data?.total ?? ordersList.length
-        
-        setOrders(ordersList)
-        setTotal(totalCount)
+        const data = await fetchOrders(loadParams());
+        if (!active) return;
+        const list = data?.orders || [];
+        setOrders(list);
+        setTotal(data?.total ?? list.length);
       } catch (err) {
-        console.error('❌ Failed to load orders:', err)
-        setError(err.message || 'فشل تحميل الطلبات')
+        if (active) setError(toErrorMessage(err, "فشل تحميل الطلبات"));
       } finally {
-        setLoading(false)
+        if (active) setLoading(false);
       }
-    }
-
-    loadOrders()
-  }, [page, limit, offset, searchQuery, statusFilter])
-
-  // ✅ Handle search - triggered by button or Enter key
-  const handleSearch = () => {
-    setSearchQuery(searchInput.trim())
-    goToPage(1) // Reset to first page
-  }
-
-  // ✅ Handle Enter key
-  const handleKeyDown = (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault()
-      handleSearch()
-    }
-  }
-
-  // ✅ Clear search
-  const clearSearch = () => {
-    setSearchInput('')
-    setSearchQuery('')
-    goToPage(1)
-  }
+    };
+    loadOrders();
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page, limit, offset, searchQuery, statusFilter]);
 
   const refreshOrders = async () => {
     try {
-      const params = { limit, offset }
-      if (searchQuery) params.search = searchQuery
-      if (statusFilter) params.status = statusFilter
-      
-      const data = await fetchOrders(params)
-      const ordersList = data?.orders || []
-      const totalCount = data?.total ?? ordersList.length
-      setOrders(ordersList)
-      setTotal(totalCount)
+      const data = await fetchOrders(loadParams());
+      const list = data?.orders || [];
+      setOrders(list);
+      setTotal(data?.total ?? list.length);
     } catch (err) {
-      console.error('❌ Failed to refresh orders:', err)
+      toast.error(toErrorMessage(err, "فشل تحديث الطلبات"));
     }
-  }
+  };
 
-  // ✅ Handle status change
+  const handleSearch = () => {
+    setSearchQuery(searchInput.trim());
+    goToPage(1);
+  };
+  const handleKeyDown = (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      handleSearch();
+    }
+  };
+  const clearSearch = () => {
+    setSearchInput("");
+    setSearchQuery("");
+    goToPage(1);
+  };
+
   const handleStatusChange = async (orderId, newStatus) => {
-    const order = orders.find(o => o.id === orderId)
-    if (!order) return
-
-    const allowed = ALLOWED_TRANSITIONS[order.status] || []
+    const order = orders.find((o) => o.id === orderId);
+    if (!order) return;
+    const allowed = ALLOWED_TRANSITIONS[order.status] || [];
     if (!allowed.includes(newStatus)) {
-      toast.error(`لا يمكن تغيير الحالة من "${STATUS_LABELS[order.status]}" إلى "${STATUS_LABELS[newStatus]}"`)
-      return
+      toast.error(`لا يمكن تغيير الحالة من «${ORDER_STATUS[order.status]}» إلى «${ORDER_STATUS[newStatus]}»`);
+      return;
+    }
+    if (newStatus === "delivered" && !order.is_price_set) {
+      toast.error("يجب تحديد الأسعار قبل تسليم الطلب");
+      navigate(`/orders/${orderId}/price`);
+      return;
     }
 
-    if (newStatus === 'delivered' && !order.is_price_set) {
-      toast.error('⚠️ يجب تحديد الأسعار قبل تسليم الطلب')
-      navigate(`/orders/${orderId}/price`)
-      return
-    }
+    const confirmMsg =
+      newStatus === "delivered"
+        ? "سيتم إنشاء عملية بيع للمنتجات. هل أنت متأكد من تسليم الطلب؟"
+        : `تغيير الحالة إلى «${ORDER_STATUS[newStatus]}»؟`;
+    if (!confirm(confirmMsg)) return;
 
-    const confirmMsg = newStatus === 'delivered' 
-      ? '⚠️ سيتم إنشاء عملية بيع للمنتجات. هل أنت متأكد من تسليم الطلب؟'
-      : `تغيير الحالة إلى "${STATUS_LABELS[newStatus]}"؟`
-    
-    if (!confirm(confirmMsg)) return
-
-    setActionLoading(prev => ({ ...prev, [orderId]: true }))
-
+    setActionLoading((prev) => ({ ...prev, [orderId]: true }));
     try {
-      const data = await apiCall('/api/order-status', {
-        method: 'PUT',
+      const data = await apiCall("/api/order-status", {
+        method: "PUT",
         body: JSON.stringify({ order_id: orderId, status: newStatus }),
-      })
-
-      toast.success(data?.message || `تم تغيير الحالة إلى "${STATUS_LABELS[newStatus]}"`)
-      
-      if (newStatus === 'delivered' && data?.summary) {
-        toast.success(`✅ تم إنشاء ${data.summary.sales_count || 0} عملية بيع`)
+      });
+      // One toast per action — combine the status change and any sales created.
+      if (newStatus === "delivered" && data?.summary) {
+        toast.success(`تم تسليم الطلب · تم إنشاء ${data.summary.sales_count || 0} عملية بيع`);
+      } else {
+        toast.success(`تم تغيير الحالة إلى «${ORDER_STATUS[newStatus]}»`);
       }
-      
-      await refreshOrders()
+      await refreshOrders();
     } catch (err) {
-      toast.error(err.message || 'فشل تغيير الحالة')
+      toast.error(toErrorMessage(err, "فشل تغيير الحالة"));
     } finally {
-      setActionLoading(prev => ({ ...prev, [orderId]: false }))
+      setActionLoading((prev) => ({ ...prev, [orderId]: false }));
     }
-  }
+  };
 
-  // ✅ Cancel order
   const handleCancel = async (orderId) => {
-    const order = orders.find(o => o.id === orderId)
-    if (!order) return
-
-    if (order.status === 'delivered') {
-      toast.error('لا يمكن إلغاء طلب تم تسليمه')
-      return
+    const order = orders.find((o) => o.id === orderId);
+    if (!order) return;
+    if (order.status === "delivered") {
+      toast.error("لا يمكن إلغاء طلب تم تسليمه");
+      return;
     }
-
-    if (order.status === 'cancelled') {
-      toast.error('الطلب ملغي بالفعل')
-      return
+    if (order.status === "cancelled") {
+      toast.error("الطلب ملغي بالفعل");
+      return;
     }
-
-    if (!confirm('هل أنت متأكد من إلغاء هذا الطلب؟')) return
-
-    setActionLoading(prev => ({ ...prev, [orderId]: true }))
-
+    if (!confirm("هل أنت متأكد من إلغاء هذا الطلب؟")) return;
+    setActionLoading((prev) => ({ ...prev, [orderId]: true }));
     try {
-      await apiCall('/api/orders/cancel', {
-        method: 'POST',
+      await apiCall("/api/orders/cancel", {
+        method: "POST",
         body: JSON.stringify({ order_id: orderId }),
-      })
-      toast.success('تم إلغاء الطلب')
-      await refreshOrders()
+      });
+      toast.success("تم إلغاء الطلب");
+      await refreshOrders();
     } catch (err) {
-      toast.error(err.message || 'فشل إلغاء الطلب')
+      toast.error(toErrorMessage(err, "فشل إلغاء الطلب"));
     } finally {
-      setActionLoading(prev => ({ ...prev, [orderId]: false }))
+      setActionLoading((prev) => ({ ...prev, [orderId]: false }));
     }
-  }
+  };
 
-  // ✅ Delete order
   const handleDelete = async (orderId) => {
-    const order = orders.find(o => o.id === orderId)
-    if (!order) return
-
-    if (order.status !== 'pending') {
-      toast.error('لا يمكن حذف طلب تم تأكيده')
-      return
+    const order = orders.find((o) => o.id === orderId);
+    if (!order) return;
+    if (order.status !== "pending") {
+      toast.error("لا يمكن حذف طلب تم تأكيده");
+      return;
     }
-
-    if (!confirm(`هل أنت متأكد من حذف الطلب #${orderId.slice(-6).toUpperCase()}؟`)) {
-      return
-    }
-
-    setActionLoading(prev => ({ ...prev, [orderId]: true }))
-
+    if (!confirm(`هل أنت متأكد من حذف الطلب #${shortId(orderId)}؟`)) return;
+    setActionLoading((prev) => ({ ...prev, [orderId]: true }));
     try {
-      await apiCall(`/api/orders?id=${orderId}`, {
-        method: 'DELETE',
-      })
-      toast.success('تم حذف الطلب')
-      await refreshOrders()
+      await apiCall(`/api/orders?id=${orderId}`, { method: "DELETE" });
+      toast.success("تم حذف الطلب");
+      await refreshOrders();
     } catch (err) {
-      toast.error(err.message || 'فشل حذف الطلب')
+      toast.error(toErrorMessage(err, "فشل حذف الطلب"));
     } finally {
-      setActionLoading(prev => ({ ...prev, [orderId]: false }))
+      setActionLoading((prev) => ({ ...prev, [orderId]: false }));
     }
-  }
+  };
 
-  // ✅ Navigate to price screen
-  const goToPriceScreen = (orderId) => {
-    navigate(`/orders/${orderId}/price`)
-  }
-
-  // ✅ Columns
   const columns = [
-    { 
-      key: 'id', 
-      header: 'رقم الطلب', 
-      render: (r) => <span className="font-mono text-xs font-bold">{r.id.slice(-6).toUpperCase()}</span>
+    {
+      key: "id",
+      header: "رقم الطلب",
+      align: "left",
+      render: (r) => <span className="font-mono text-xs font-semibold tabular">{shortId(r.id)}</span>,
     },
-    { 
-      key: 'customer_name', 
-      header: 'العميل', 
-      render: (r) => r.customer_name || '—' 
-    },
-    { 
-      key: 'customer_phone', 
-      header: 'الهاتف', 
-      render: (r) => r.customer_phone || '—' 
-    },
-    { 
-      key: 'total_amount', 
-      header: 'المبلغ', 
-      render: (r) => r.total_amount ? `${Number(r.total_amount).toFixed(3)} د.ت` : '—'
+    { key: "customer_name", header: "العميل", align: "left", render: (r) => r.customer_name || "—" },
+    { key: "customer_phone", header: "الهاتف", align: "left", render: (r) => (r.customer_phone ? <Bidi text={r.customer_phone} className="tabular" /> : "—") },
+    {
+      key: "total_amount",
+      header: "المبلغ",
+      numeric: true,
+      render: (r) => (r.total_amount ? `${formatMoney(r.total_amount)} د.ت` : "—"),
     },
     {
-      key: 'status',
-      header: 'الحالة',
-      render: (r) => {
-        const status = r.status || 'pending'
-        return (
-          <span className={`px-2 py-1 rounded-full text-[10px] font-medium ${STATUS_STYLES[status]}`}>
-            {STATUS_LABELS[status]}
-          </span>
-        )
-      },
+      key: "status",
+      header: "الحالة",
+      align: "left",
+      render: (r) => (
+        <span className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium ${
+          ORDER_STATUS_STYLE[r.status] || ORDER_STATUS_STYLE.pending
+        }`}>
+          {ORDER_STATUS[r.status] || r.status}
+        </span>
+      ),
     },
     {
-      key: 'actions',
-      header: 'الإجراءات',
+      key: "actions",
+      header: "الإجراءات",
+      align: "left",
       render: (r) => {
-        const status = r.status || 'pending'
-        const id = r.id
-        const isPriceSet = r.is_price_set || false
-        const isLoading = actionLoading[id]
+        const status = r.status || "pending";
+        const id = r.id;
+        const isPriceSet = r.is_price_set || false;
+        const isLoading = actionLoading[id];
+        const btn = (label, icon, onClick, variant = "outline") => (
+          <Button
+            variant={variant}
+            size="sm"
+            icon={icon}
+            onClick={onClick}
+            loading={isLoading}
+            className="text-xs"
+          >
+            {label}
+          </Button>
+        );
+        const iconBtn = (onClick, icon, label, color = "text-ink-2 hover:text-danger") => (
+          <button
+            onClick={onClick}
+            aria-label={label}
+            title={label}
+            className={`rounded-md p-1.5 hover:bg-sunken transition-colors ${color}`}
+          >
+            <Icon name={icon} size={16} />
+          </button>
+        );
 
-        if (status === 'pending' && !isPriceSet) {
+        if (status === "pending" && !isPriceSet) {
           return (
-            <div className="flex items-center gap-1 flex-wrap">
-              <Button variant="warning" size="sm" icon="fa-solid fa-tag" onClick={() => goToPriceScreen(id)} loading={isLoading} className="text-xs py-1 px-3">تحديد السعر</Button>
-              <button onClick={() => handleCancel(id)} className="text-amber-500 hover:text-amber-700 text-xs p-1.5 hover:bg-amber-50 dark:hover:bg-amber-900/20 rounded-lg transition-all" title="إلغاء الطلب"><i className="fa-solid fa-ban" /></button>
-              <button onClick={() => handleDelete(id)} className="text-rose-500 hover:text-rose-700 text-xs p-1.5 hover:bg-rose-50 dark:hover:bg-rose-900/20 rounded-lg transition-all" title="حذف الطلب"><i className="fa-solid fa-trash-can" /></button>
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {btn("تحديد السعر", "tag", () => navigate(`/orders/${id}/price`), "warning")}
+              {iconBtn(() => handleCancel(id), "x", "إلغاء الطلب", "text-ink-2 hover:text-warning")}
+              {iconBtn(() => handleDelete(id), "trash", "حذف الطلب")}
             </div>
-          )
+          );
         }
-
-        if (status === 'pending' && isPriceSet) {
+        if (status === "pending" && isPriceSet) {
           return (
-            <div className="flex items-center gap-1 flex-wrap">
-              <Button variant="primary" size="sm" icon="fa-solid fa-check" onClick={() => handleStatusChange(id, 'confirmed')} loading={isLoading} className="text-xs py-1 px-3">تأكيد الطلب</Button>
-              <button onClick={() => handleCancel(id)} className="text-amber-500 hover:text-amber-700 text-xs p-1.5 hover:bg-amber-50 dark:hover:bg-amber-900/20 rounded-lg transition-all" title="إلغاء الطلب"><i className="fa-solid fa-ban" /></button>
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {btn("تأكيد الطلب", "check", () => handleStatusChange(id, "confirmed"), "primary")}
+              {iconBtn(() => handleCancel(id), "x", "إلغاء الطلب", "text-ink-2 hover:text-warning")}
             </div>
-          )
+          );
         }
-
-        if (status === 'confirmed') {
+        if (status === "confirmed") {
           return (
-            <div className="flex items-center gap-1 flex-wrap">
-              <Button variant="purple" size="sm" icon="fa-solid fa-utensils" onClick={() => handleStatusChange(id, 'preparing')} loading={isLoading} className="text-xs py-1 px-3">بدء التحضير</Button>
-              <button onClick={() => handleCancel(id)} className="text-amber-500 hover:text-amber-700 text-xs p-1.5 hover:bg-amber-50 dark:hover:bg-amber-900/20 rounded-lg transition-all" title="إلغاء الطلب"><i className="fa-solid fa-ban" /></button>
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {btn("بدء التحضير", "box", () => handleStatusChange(id, "preparing"))}
+              {iconBtn(() => handleCancel(id), "x", "إلغاء الطلب", "text-ink-2 hover:text-warning")}
             </div>
-          )
+          );
         }
-
-        if (status === 'preparing') {
+        if (status === "preparing") {
           return (
-            <div className="flex items-center gap-1 flex-wrap">
-              <Button variant="cyan" size="sm" icon="fa-solid fa-check-double" onClick={() => handleStatusChange(id, 'ready')} loading={isLoading} className="text-xs py-1 px-3">جاهز للتسليم</Button>
-              <button onClick={() => handleCancel(id)} className="text-amber-500 hover:text-amber-700 text-xs p-1.5 hover:bg-amber-50 dark:hover:bg-amber-900/20 rounded-lg transition-all" title="إلغاء الطلب"><i className="fa-solid fa-ban" /></button>
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {btn("جاهز للتسليم", "checkCircle", () => handleStatusChange(id, "ready"), "success")}
+              {iconBtn(() => handleCancel(id), "x", "إلغاء الطلب", "text-ink-2 hover:text-warning")}
             </div>
-          )
+          );
         }
-
-        if (status === 'ready') {
+        if (status === "ready") {
           return (
-            <div className="flex items-center gap-1 flex-wrap">
-              <Button variant="success" size="sm" icon="fa-solid fa-truck" onClick={() => handleStatusChange(id, 'delivered')} loading={isLoading} className="text-xs py-1 px-3">تسليم الطلب</Button>
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {btn("تسليم الطلب", "truck", () => handleStatusChange(id, "delivered"), "success")}
             </div>
-          )
+          );
         }
-
-        if (status === 'delivered') {
-          return <span className="text-xs text-green-600 dark:text-green-400 font-medium">✅ تم التسليم</span>
+        if (status === "delivered") {
+          return <span className="text-xs font-medium text-success inline-flex items-center gap-1"><Icon name="check" size={13} /> تم التسليم</span>;
         }
-
-        if (status === 'cancelled') {
+        if (status === "cancelled") {
           return (
-            <div className="flex items-center gap-1 flex-wrap">
-              <span className="text-xs text-rose-600 dark:text-rose-400 font-medium">❌ ملغي</span>
-              <button onClick={() => handleDelete(id)} className="text-rose-500 hover:text-rose-700 text-xs p-1.5 hover:bg-rose-50 dark:hover:bg-rose-900/20 rounded-lg transition-all" title="حذف الطلب"><i className="fa-solid fa-trash-can" /></button>
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="text-xs font-medium text-danger inline-flex items-center gap-1"><Icon name="x" size={13} /> ملغي</span>
+              {iconBtn(() => handleDelete(id), "trash", "حذف الطلب")}
             </div>
-          )
+          );
         }
-
-        return null
+        return null;
       },
     },
-  ]
-
-  // Loading state
-  if (loading && orders.length === 0) {
-    return (
-      <Card className="p-8 text-center">
-        <i className="fa-solid fa-spinner fa-spin text-2xl text-[#445b7a] block mb-3" />
-        <p className="text-sm text-gray-500 dark:text-gray-400">جارِ تحميل الطلبات...</p>
-      </Card>
-    )
-  }
-
-  // Error state
-  if (error) {
-    return (
-      <Card className="p-8 text-center">
-        <i className="fa-solid fa-triangle-exclamation text-2xl text-amber-500 block mb-3" />
-        <p className="text-sm text-gray-600 dark:text-gray-300">حدث خطأ في تحميل الطلبات</p>
-        <p className="text-xs text-gray-400 mt-1">{error}</p>
-        <Button variant="outline" className="mt-4" onClick={() => window.location.reload()}>إعادة المحاولة</Button>
-      </Card>
-    )
-  }
+  ];
 
   return (
     <>
-      {/* ✅ SEARCH WITH BUTTON - No onInput */}
       <div className="flex flex-col sm:flex-row gap-3 mb-4">
         <div className="relative flex-1 max-w-sm">
-          <i className="fa-solid fa-magnifying-glass absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm" />
+          <Icon name="search" size={16} className="absolute inset-y-0 end-3.5 my-auto text-muted pointer-events-none" />
           <input
-            className="w-full pr-9 pl-3 py-2 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg text-sm text-gray-700 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-[#445b7a]"
+            className="w-full pe-10 ps-3.5 py-2 bg-surface border border-rule rounded-md text-sm text-ink placeholder:text-muted/70 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent"
             placeholder="ابحث عن طلب..."
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             onKeyDown={handleKeyDown}
           />
         </div>
-        
+
         <div className="flex gap-2">
-          <Button variant="primary" onClick={handleSearch} icon="fa-solid fa-search">
-            بحث
-          </Button>
-          
+          <Button icon="search" onClick={handleSearch}>بحث</Button>
           {searchInput && (
-            <Button variant="ghost" onClick={clearSearch} icon="fa-solid fa-times">
-              مسح
-            </Button>
+            <Button variant="ghost" icon="x" onClick={clearSearch}>مسح</Button>
           )}
         </div>
 
         <select
-          className="px-3 py-2 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg text-sm text-gray-700 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-[#445b7a]"
+          className="px-3 py-2 bg-surface border border-rule rounded-md text-sm text-ink-2 focus:outline-none focus:ring-2 focus:ring-accent/40"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
         >
           <option value="">جميع الحالات</option>
-          {Object.entries(STATUS_LABELS).map(([key, label]) => (
+          {Object.entries(ORDER_STATUS).map(([key, label]) => (
             <option key={key} value={key}>{label}</option>
           ))}
         </select>
-        
-        <Button variant="outline" icon="fa-solid fa-rotate-right" onClick={refreshOrders}>
-          تحديث
-        </Button>
+
+        <Button variant="outline" icon="refresh" onClick={refreshOrders}>تحديث</Button>
       </div>
 
-      <Card>
-        <DataTable columns={columns} rows={orders} loading={loading} emptyText="لا توجد طلبات" />
-        <Pagination page={page} limit={limit} total={total} onPageChange={goToPage} />
-      </Card>
+      <DataTable
+        columns={columns}
+        rows={orders}
+        loading={loading}
+        error={error}
+        onRetry={refreshOrders}
+        emptyText="لا توجد طلبات"
+      />
+      <Pagination page={page} limit={limit} total={total} onPageChange={goToPage} />
     </>
-  )
+  );
 }
 
-// ============================================
-// FLAT ORDER FORM
-// ============================================
 function FlatOrderForm() {
   const [form, setForm] = useState({
-    customer_name: '',
-    customer_phone: '',
-    customer_address: '',
-    notes: '',
+    customer_name: "",
+    customer_phone: "",
+    customer_address: "",
+    notes: "",
     delivery_fee: 0,
-  })
-  const [items, setItems] = useState([])
-  const [searchTerm, setSearchTerm] = useState('')
-  const [loading, setLoading] = useState(false)
+  });
+  const [items, setItems] = useState([]);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [showResults, setShowResults] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [results, setResults] = useState([]);
 
   const searchProducts = async (term) => {
-    if (term.length < 2) return []
-    try {
-      const token = getToken()
-      const url = `${API_URL}/api/products?search=${encodeURIComponent(term)}&limit=10`
-      const response = await fetch(url, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      })
-      const data = await response.json()
-      return data?.products || []
-    } catch {
-      return []
+    if (term.length < 2) {
+      setResults([]);
+      return;
     }
-  }
+    try {
+      const token = getToken();
+      const response = await fetch(
+        `${API_URL}/api/products?search=${encodeURIComponent(term)}&limit=10`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      const data = await response.json();
+      setResults(data?.products || []);
+    } catch {
+      setResults([]);
+    }
+  };
 
   const handleSubmit = async (e) => {
-    e.preventDefault()
-    
+    e.preventDefault();
     if (items.length === 0) {
-      toast.error('أضف منتجات إلى الطلب')
-      return
+      toast.error("أضف منتجات إلى الطلب");
+      return;
     }
-    if (!form.customer_name) {
-      toast.error('اسم العميل مطلوب')
-      return
+    if (!form.customer_name.trim()) {
+      toast.error("اسم العميل مطلوب");
+      return;
     }
 
-    setLoading(true)
+    setLoading(true);
     try {
-      const response = await fetch(`${API_URL}/api/orders/flat`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${getToken()}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ 
-          customer_name: form.customer_name,
-          customer_phone: form.customer_phone || undefined,
-          customer_address: form.customer_address || undefined,
-          notes: form.notes || undefined,
-          delivery_fee: parseFloat(form.delivery_fee) || 0,
-          items: items.map(item => ({
+      // Optional fields are always sent with a default — never omitted.
+      const payload = withDefaults(
+        {
+          customer_name: form.customer_name.trim(),
+          customer_phone: form.customer_phone,
+          customer_address: form.customer_address,
+          notes: form.notes,
+          delivery_fee: Number(form.delivery_fee) || 0,
+          items: items.map((item) => ({
             product_id: item.product_id,
             product_name: item.product_name,
             quantity: item.quantity,
           })),
-        }),
-      })
-      
-      const data = await response.json()
-      
-      if (!response.ok) {
-        throw new Error(data.error || 'فشل إنشاء الطلب')
-      }
-      
-      toast.success('✅ تم إنشاء الطلب اليدوي بنجاح')
-      toast.info('⚠️ قم بتحديد الأسعار من قائمة الطلبات')
-      
-      setForm({ customer_name: '', customer_phone: '', customer_address: '', notes: '', delivery_fee: 0 })
-      setItems([])
+        },
+        { customer_phone: "", customer_address: "", notes: "", delivery_fee: 0 }
+      );
+
+      const response = await fetch(`${API_URL}/api/orders/flat`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${getToken()}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "فشل إنشاء الطلب");
+
+      toast.success("تم إنشاء الطلب اليدوي بنجاح");
+      setForm({ customer_name: "", customer_phone: "", customer_address: "", notes: "", delivery_fee: 0 });
+      setItems([]);
     } catch (err) {
-      toast.error(err.message || 'فشلت العملية')
+      toast.error(toErrorMessage(err, "فشلت العملية"));
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   const handleBarcodeScan = async (code) => {
     try {
-      const token = getToken()
-      const url = `${API_URL}/api/barcode?barcode=${encodeURIComponent(code)}&action=pos-add`
-      const response = await fetch(url, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      })
-      const data = await response.json()
-      
+      const token = getToken();
+      const response = await fetch(
+        `${API_URL}/api/barcode?barcode=${encodeURIComponent(code)}&action=pos-add`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      const data = await response.json();
       if (data.success && data.data?.product) {
-        const product = data.data.product
-        addProduct({
-          id: product.id,
-          name: product.name,
-          barcode: product.barcode,
-        })
-        toast.success(`✅ تم إضافة ${product.name}`)
+        const product = data.data.product;
+        addProduct({ id: product.id, name: product.name, barcode: product.barcode });
+        toast.success(`تم إضافة ${product.name}`);
       } else {
-        toast.error('المنتج غير موجود')
+        toast.error("المنتج غير موجود");
       }
     } catch (error) {
-      toast.error(error.message || 'فشل البحث عن المنتج')
+      toast.error(toErrorMessage(error, "فشل البحث عن المنتج"));
     }
-  }
+  };
 
   const addProduct = (product) => {
-    const existing = items.find(i => i.product_id === product.id)
+    const existing = items.find((i) => i.product_id === product.id);
     if (existing) {
-      setItems(items.map(i => i.product_id === product.id ? { ...i, quantity: i.quantity + 1 } : i))
+      setItems(items.map((i) => (i.product_id === product.id ? { ...i, quantity: i.quantity + 1 } : i)));
     } else {
-      setItems([...items, { product_id: product.id, product_name: product.name, quantity: 1 }])
+      setItems([...items, { product_id: product.id, product_name: product.name, quantity: 1 }]);
     }
-  }
+  };
 
-  const removeItem = (index) => setItems(items.filter((_, i) => i !== index))
+  const removeItem = (index) => setItems(items.filter((_, i) => i !== index));
   const updateQuantity = (index, qty) => {
-    if (qty < 1) return
-    const newItems = [...items]
-    newItems[index].quantity = qty
-    setItems(newItems)
-  }
+    if (qty < 1) return;
+    const newItems = [...items];
+    newItems[index].quantity = qty;
+    setItems(newItems);
+  };
 
   return (
     <Card className="p-6">
@@ -632,7 +554,9 @@ function FlatOrderForm() {
           <Input label="رسوم التوصيل (د.ت)" type="number" step="0.001" value={form.delivery_fee} onChange={(e) => setForm({ ...form, delivery_fee: parseFloat(e.target.value) || 0 })} />
         </div>
 
-        <Input label="ملاحظات" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
+        <div>
+          <Input label="ملاحظات" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
+        </div>
 
         <div className="relative">
           <BarcodeInput onScan={handleBarcodeScan} placeholder="امسح الباركود لإضافة منتج..." className="max-w-full" />
@@ -641,36 +565,63 @@ function FlatOrderForm() {
               type="text"
               placeholder="أو اكتب اسم المنتج للبحث..."
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              onBlur={() => setTimeout(() => {
-                const dropdown = document.getElementById('search-dropdown')
-                if (dropdown) dropdown.style.display = 'none'
-              }, 300)}
-              className="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg text-sm text-gray-700 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-[#445b7a]"
+              onChange={(e) => {
+                const v = e.target.value;
+                setSearchTerm(v);
+                searchProducts(v);
+                setShowResults(true);
+              }}
+              onFocus={() => setShowResults(true)}
+              onBlur={() => setTimeout(() => setShowResults(false), 200)}
+              className="w-full px-3.5 py-2.5 bg-surface border border-rule rounded-md text-sm text-ink placeholder:text-muted/70 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent"
             />
-            <div id="search-dropdown" className="absolute z-10 mt-1 w-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg max-h-48 overflow-y-auto hidden"></div>
+            {showResults && searchTerm.length >= 2 && results.length > 0 && (
+              <div className="absolute z-20 mt-1 w-full bg-surface border border-rule rounded-md shadow-md max-h-48 overflow-y-auto">
+                {results.map((p) => (
+                  <button
+                    key={p.id}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => addProduct({ id: p.id, name: p.name })}
+                    className="w-full text-start px-4 py-2.5 hover:bg-surface-2 text-sm text-ink-2 border-b border-rule-soft last:border-0 transition-colors flex justify-between items-center gap-2"
+                  >
+                    <span className="truncate">{p.name}</span>
+                    <span className="text-xs text-muted shrink-0">مخزون: {p.current_stock || 0}</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 
         {items.length > 0 && (
-          <div className="border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden">
-            <table className="w-full text-sm text-right">
-              <thead className="bg-gray-50 dark:bg-gray-700/50">
-                <tr><th className="px-4 py-2 text-xs font-medium text-gray-500 dark:text-gray-400">المنتج</th><th className="px-4 py-2 text-xs font-medium text-gray-500 dark:text-gray-400">الكمية</th><th className="px-4 py-2 text-xs font-medium text-gray-500 dark:text-gray-400"></th></tr>
+          <div className="border border-rule rounded-md overflow-hidden">
+            <table className="w-full text-sm">
+              <thead className="bg-surface-2">
+                <tr>
+                  <th className="px-4 py-2 text-xs font-semibold text-muted text-start">المنتج</th>
+                  <th className="px-4 py-2 text-xs font-semibold text-muted text-end">الكمية</th>
+                  <th className="px-4 py-2 text-xs font-semibold text-muted" />
+                </tr>
               </thead>
               <tbody>
                 {items.map((item, idx) => (
-                  <tr key={idx} className="border-t border-gray-100 dark:border-gray-700/50">
-                    <td className="px-4 py-2 text-gray-700 dark:text-gray-200">{item.product_name}</td>
-                    <td className="px-4 py-2">
-                      <div className="flex items-center gap-2">
-                        <button type="button" onClick={() => updateQuantity(idx, item.quantity - 1)} className="w-6 h-6 rounded bg-gray-100 dark:bg-gray-700 flex items-center justify-center text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600"><i className="fa-solid fa-minus text-[10px]" /></button>
-                        <span className="w-8 text-center font-medium">{item.quantity}</span>
-                        <button type="button" onClick={() => updateQuantity(idx, item.quantity + 1)} className="w-6 h-6 rounded bg-gray-100 dark:bg-gray-700 flex items-center justify-center text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600"><i className="fa-solid fa-plus text-[10px]" /></button>
+                  <tr key={idx} className="border-t border-rule-soft">
+                    <td className="px-4 py-2.5 text-ink-2 text-start">{item.product_name}</td>
+                    <td className="px-4 py-2.5">
+                      <div className="flex items-center gap-1.5 justify-end">
+                        <button type="button" onClick={() => updateQuantity(idx, item.quantity - 1)} aria-label="تقليل" className="w-7 h-7 rounded bg-sunken flex items-center justify-center text-ink-2 hover:bg-rule transition-colors">
+                          <Icon name="minus" size={13} />
+                        </button>
+                        <span className="w-8 text-center font-semibold tabular">{item.quantity}</span>
+                        <button type="button" onClick={() => updateQuantity(idx, item.quantity + 1)} aria-label="زيادة" className="w-7 h-7 rounded bg-sunken flex items-center justify-center text-ink-2 hover:bg-rule transition-colors">
+                          <Icon name="plus" size={13} />
+                        </button>
                       </div>
                     </td>
-                    <td className="px-4 py-2">
-                      <button type="button" onClick={() => removeItem(idx)} className="text-rose-500 hover:text-rose-700 p-1 hover:bg-rose-50 dark:hover:bg-rose-900/20 rounded"><i className="fa-solid fa-trash" /></button>
+                    <td className="px-4 py-2.5">
+                      <button type="button" onClick={() => removeItem(idx)} aria-label="إزالة" className="text-ink-2 hover:text-danger rounded-md p-1.5 hover:bg-sunken transition-colors">
+                        <Icon name="trash" size={15} />
+                      </button>
                     </td>
                   </tr>
                 ))}
@@ -679,17 +630,17 @@ function FlatOrderForm() {
           </div>
         )}
 
-        <div className="flex flex-col sm:flex-row justify-between items-center gap-3 pt-4 border-t border-gray-100 dark:border-gray-700">
-          <span className="text-sm text-gray-600 dark:text-gray-300">
-            عدد المنتجات: <span className="font-bold text-gray-800 dark:text-white">{items.length}</span>
-            {' • '}
-            إجمالي القطع: <span className="font-bold text-gray-800 dark:text-white">{items.reduce((sum, i) => sum + i.quantity, 0)}</span>
+        <div className="flex flex-col sm:flex-row justify-between items-center gap-3 pt-4 border-t border-rule">
+          <span className="text-sm text-ink-2">
+            عدد المنتجات: <span className="font-semibold text-ink">{items.length}</span>
+            <span className="mx-1 text-muted">·</span>
+            إجمالي القطع: <span className="font-semibold text-ink">{items.reduce((sum, i) => sum + i.quantity, 0)}</span>
           </span>
-          <Button type="submit" variant="success" icon="fa-solid fa-check" loading={loading} disabled={items.length === 0 || !form.customer_name} className="min-w-[160px]">
-            {loading ? 'جاري...' : 'إنشاء الطلب'}
+          <Button type="submit" variant="success" icon="check" loading={loading} disabled={items.length === 0 || !form.customer_name} className="min-w-[160px]">
+            {loading ? "جاري..." : "إنشاء الطلب"}
           </Button>
         </div>
       </form>
     </Card>
-  )
+  );
 }

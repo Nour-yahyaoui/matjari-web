@@ -1,13 +1,216 @@
 @import "tailwindcss";
 
+/*
+ * matjari — design system
+ * Direction: "Ledger & Ink" — a warm paper base, deep ink, one ledger-green
+ * accent, a dark navigation rail, hairline rules and tabular numerals. Derived
+ * from the product's ancestor: a store ledger / receipt.
+ * Tokens are semantic and themed (light + dark) in one place.
+ */
+
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Map semantic names to CSS variables so utilities (bg-accent, text-ink,
+   border-rule …) resolve through the variables and can be re-themed at runtime. */
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-sunken: var(--sunken);
+
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-muted: var(--muted);
+
+  --color-rule: var(--rule);
+  --color-rule-soft: var(--rule-soft);
+
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+
+  --color-rail: var(--rail);
+  --color-rail-2: var(--rail-2);
+  --color-rail-muted: var(--rail-muted);
+
+  --font-sans: var(--font-sans);
+  --font-arabic: var(--font-arabic);
+  --font-mono: var(--font-mono);
+
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+}
+
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
+
+  /* Surfaces */
+  --paper: #f3f0e9;
+  --surface: #ffffff;
+  --surface-2: #faf8f3;
+  --sunken: #ece6da;
+
+  /* Text */
+  --ink: #1a1815;
+  --ink-2: #4b463d;
+  --muted: #7c7568;
+
+  /* Rules */
+  --rule: #e2dcce;
+  --rule-soft: #ece6d8;
+
+  /* One accent — ledger green */
+  --accent: #0e5c4a;
+  --accent-hover: #0a4a3b;
+  --accent-fg: #ffffff;
+  --accent-soft: #e1eee7;
+
+  /* Severity */
+  --success: #1b7a4d;
+  --success-soft: #e2f0e8;
+  --warning: #9a6212;
+  --warning-soft: #f6ecd9;
+  --danger: #be3a2e;
+  --danger-soft: #f6e4e1;
+  --info: #2a6e9b;
+  --info-soft: #e2ecf4;
+
+  /* Dark navigation rail (signature) */
+  --rail: #14161a;
+  --rail-2: #1c1f25;
+  --rail-muted: #8b939c;
+
+  /* Type */
+  --font-sans: "Cairo", "Noto Sans Arabic", system-ui, -apple-system, "Segoe UI",
+    Roboto, sans-serif;
+  --font-arabic: "Cairo", "Noto Naskh Arabic", "Noto Sans Arabic", "Segoe UI",
+    sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas,
+    monospace;
+
+  /* Radii — three, used by role */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+
+  /* Elevation — two */
+  --shadow-sm: 0 1px 2px rgb(20 18 14 / 0.05);
+  --shadow-md: 0 8px 24px -8px rgb(20 18 14 / 0.16), 0 2px 6px rgb(20 18 14 / 0.06);
+}
+
+.dark {
+  color-scheme: dark;
+
+  --paper: #121419;
+  --surface: #1b1e23;
+  --surface-2: #20242b;
+  --sunken: #171a20;
+
+  --ink: #e9e6df;
+  --ink-2: #b8b2a6;
+  --muted: #8a8478;
+
+  --rule: #2a2f37;
+  --rule-soft: #232831;
+
+  --accent: #3fae8c;
+  --accent-hover: #54b899;
+  --accent-fg: #07130e;
+  --accent-soft: #16302a;
+
+  --success: #4fbf85;
+  --success-soft: #16281f;
+  --warning: #d9a23c;
+  --warning-soft: #2c2415;
+  --danger: #f06b5e;
+  --danger-soft: #2e1a17;
+  --info: #6fa8ce;
+  --info-soft: #16283a;
+
+  --rail: #0e1014;
+  --rail-2: #16191f;
+  --rail-muted: #7e8794;
+
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-md: 0 10px 28px -10px rgb(0 0 0 / 0.55), 0 2px 6px rgb(0 0 0 / 0.35);
+}
+
+* {
+  transition: background-color 0.16s ease, border-color 0.16s ease,
+    color 0.16s ease, box-shadow 0.16s ease;
+}
+
+html,
+body,
+#root {
+  height: 100%;
 }
 
 body {
-  font-family: 'Cairo', sans-serif;
+  margin: 0;
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-feature-settings: "kern" 1, "liga" 1, "calt" 1, "rlig" 1;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Arabic blocks get a line-height that leaves room for the marks */
+[lang^="ar"] {
+  line-height: 1.7;
+}
+
+/* Tabular numerals — the craft detail that makes figures line up */
+.nums,
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Visible, on-brand focus ring everywhere */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+
+/* Scrollbars — quiet and consistent */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--rule) transparent;
+}
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--rule);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--muted);
+  background-clip: padding-box;
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -18,6 +221,94 @@ body {
   scrollbar-width: none;
 }
 
-* {
-  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+/* Spinner */
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.animate-spin {
+  animation: spin 0.7s linear infinite;
+}
+
+/* Skeleton shimmer */
+@keyframes pulse-soft {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+.skeleton {
+  animation: pulse-soft 1.4s ease-in-out infinite;
+}
+
+/* Modal / drawer transitions */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes slide-in-right {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+.animate-fade-in {
+  animation: fade-in 0.16s ease-out;
+}
+.animate-pop-in {
+  animation: pop-in 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.animate-slide-in-right {
+  animation: slide-in-right 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  body {
+    background: #fff;
+    color: #000;
+  }
+  .no-print {
+    display: none !important;
+  }
+}
+
+/* bidi-kit: keep mixed-direction runs honest. Injected once at boot. */
+:root {
+  unicode-bidi: plaintext;
+}
+[dir] {
+  unicode-bidi: isolate;
+}
+[dir="auto"] {
+  unicode-bidi: plaintext;
 }

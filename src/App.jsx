@@ -11,7 +11,8 @@ import Debts from './pages/Debts'
 import Employees from './pages/Employees'
 import Stores from './pages/Stores'
 import Financials from './pages/Financials'
-import Renew from './pages/Renew'  // ✅ ADD THIS
+import OrderPrice from './pages/OrderPrice'
+import Renew from './pages/Renew'
 import NotFound from './pages/NotFound'
 import DashboardLayout from './components/Layout/DashboardLayout'
 import ProtectedRoute from './components/ProtectedRoute'
@@ -40,6 +41,7 @@ export default function App() {
         <Route path="/employees" element={<Employees />} />
         <Route path="/stores" element={<Stores />} />
         <Route path="/financials" element={<Financials />} />
+        <Route path="/orders/:id/price" element={<OrderPrice />} />
       </Route>
 
       {/* ✅ Public Renew Route */}

@@ -1,20 +1,21 @@
-import { Navigate } from 'react-router-dom'
-import { useAuth } from '../contexts/AuthContext'
+import { Navigate } from "react-router-dom";
+import { useAuth } from "../contexts/AuthContext";
+import Icon from "./UI/Icon";
 
 export default function ProtectedRoute({ children }) {
-  const { isAuthenticated, initializing } = useAuth()
+  const { isAuthenticated, initializing } = useAuth();
 
   if (initializing) {
     return (
-      <div className="h-screen w-full flex items-center justify-center bg-[#f1f5f9] dark:bg-gray-900">
-        <i className="fa-solid fa-spinner fa-spin text-2xl text-[#445b7a]" />
+      <div className="h-screen w-full flex items-center justify-center bg-paper">
+        <Icon name="spinner" size={28} className="animate-spin text-accent" />
       </div>
-    )
+    );
   }
 
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace />
+    return <Navigate to="/login" replace />;
   }
 
-  return children
+  return children;
 }

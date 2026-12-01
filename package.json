@@ -11,7 +11,9 @@
   },
   "dependencies": {
     "@tanstack/react-query": "^5.101.4",
+    "actix-icons": "^1.0.0",
     "axios": "^1.18.1",
+    "bidi-kit": "^0.1.1",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
     "react-hot-toast": "^2.6.0",

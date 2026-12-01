@@ -1,7 +1,7 @@
 // src/contexts/AuthContext.jsx
 import { createContext, useContext, useEffect, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
-import toast from 'react-hot-toast'
+import toast from '../lib/toast'
 import { login as loginApi } from '../api/endpoints'
 
 const AuthContext = createContext(null)
@@ -101,8 +101,6 @@ export function AuthProvider({ children }) {
   }, [navigate])
 
   const logout = useCallback(async () => {
-    console.log('🚪 Logging out...')
-    
     try {
       const token = localStorage.getItem('pos_token')
       if (token) {

@@ -1,263 +1,257 @@
 // src/pages/Products.jsx
-import { useState } from 'react'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import toast from 'react-hot-toast'
-import { usePagination } from '../hooks/usePagination'
-import PageHeader from '../components/UI/PageHeader'
-import Card from '../components/UI/Card'
-import Button from '../components/UI/Button'
-import DataTable from '../components/UI/DataTable'
-import Pagination from '../components/UI/Pagination'
-import Modal from '../components/UI/Modal'
-import { Input } from '../components/UI/Input'
-import BarcodeInput from '../components/UI/BarcodeInput'
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import PageHeader from "../components/UI/PageHeader";
+import Card from "../components/UI/Card";
+import Button from "../components/UI/Button";
+import DataTable from "../components/UI/DataTable";
+import Pagination from "../components/UI/Pagination";
+import Modal from "../components/UI/Modal";
+import { Input } from "../components/UI/Field";
+import BarcodeInput from "../components/UI/BarcodeInput";
+import Icon from "../components/UI/Icon";
+import Bidi from "../components/UI/Bidi";
+import toast from "../lib/toast";
+import { usePagination } from "../hooks/usePagination";
+import { formatMoney } from "../lib/format";
+import { withDefaults, toErrorMessage } from "../lib/payload";
+import { useSearchParams } from "react-router-dom";
 
-// ✅ HARDCODED API URL
-const API_URL = 'https://opalex1234.vercel.app'
+const API_URL = "https://opalex1234.vercel.app";
+const getToken = () => localStorage.getItem("pos_token");
 
-// ✅ Helper function to get token
-const getToken = () => localStorage.getItem('pos_token')
-
-// ✅ API calls with flat URL
-const apiCall = async (endpoint, options = {}) => {
-  const token = getToken()
-  const url = `${API_URL}${endpoint}`
-  
-  const response = await fetch(url, {
+async function apiCall(endpoint, options = {}) {
+  const token = getToken();
+  const response = await fetch(`${API_URL}${endpoint}`, {
     ...options,
     headers: {
-      'Authorization': `Bearer ${token}`,
-      'Content-Type': 'application/json',
-      'Accept': 'application/json',
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+      Accept: "application/json",
       ...options.headers,
     },
-  })
-
+  });
   if (!response.ok) {
-    const error = await response.json().catch(() => ({ error: 'Request failed' }))
-    throw new Error(error.error || `HTTP ${response.status}`)
+    const error = await response.json().catch(() => ({ error: "Request failed" }));
+    throw new Error(error.error || `HTTP ${response.status}`);
   }
-
-  return response.json()
+  return response.json();
 }
 
-// ✅ Product API functions
-const getProducts = async (params) => {
-  const queryString = new URLSearchParams(params).toString()
-  return apiCall(`/api/products?${queryString}`)
-}
+const getProducts = (params) =>
+  apiCall(`/api/products?${new URLSearchParams(params).toString()}`);
+const createProduct = (data) =>
+  apiCall("/api/products", { method: "POST", body: JSON.stringify(data) });
+const updateProduct = (id, data) =>
+  apiCall(`/api/products/${id}`, { method: "PUT", body: JSON.stringify(data) });
+const deleteProduct = (id) => apiCall(`/api/products/${id}`, { method: "DELETE" });
 
-const createProduct = async (data) => {
-  return apiCall('/api/products', {
-    method: 'POST',
-    body: JSON.stringify(data),
-  })
-}
-
-const updateProduct = async (id, data) => {
-  return apiCall(`/api/products/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify(data),
-  })
-}
-
-const deleteProduct = async (id) => {
-  return apiCall(`/api/products/${id}`, {
-    method: 'DELETE',
-  })
-}
-
-const scanBarcode = async (barcode) => {
-  const token = getToken()
-  const url = `${API_URL}/api/barcode?barcode=${encodeURIComponent(barcode)}&action=search`
-  
-  const response = await fetch(url, {
-    headers: {
-      'Authorization': `Bearer ${token}`,
-      'Accept': 'application/json',
-    }
-  })
-
+async function scanBarcode(barcode) {
+  const token = getToken();
+  const response = await fetch(
+    `${API_URL}/api/barcode?barcode=${encodeURIComponent(barcode)}&action=search`,
+    { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" } }
+  );
   if (!response.ok) {
-    const error = await response.json().catch(() => ({ error: 'Request failed' }))
-    throw new Error(error.error || 'Failed to scan barcode')
+    const error = await response.json().catch(() => ({ error: "Request failed" }));
+    throw new Error(error.error || "Failed to scan barcode");
   }
-
-  return response.json()
+  return response.json();
 }
 
 const EMPTY_FORM = {
-  name: '',
-  cost_price: '',
-  initial_quantity: '',
-  barcode: '',
-  category: '',
-  min_stock_alert: '5',
-}
+  name: "",
+  cost_price: "",
+  initial_quantity: "",
+  barcode: "",
+  category: "",
+  min_stock_alert: "5",
+};
+
+// Optional fields always sent with a default so the backend never sees a
+// missing key: barcode/category as "", min_stock_alert as 5.
+const DEFAULTS = {
+  barcode: "",
+  category: "",
+  min_stock_alert: 5,
+};
 
 export default function Products() {
-  const { page, limit, offset, goToPage } = usePagination(10)
-  const [modalOpen, setModalOpen] = useState(false)
-  const [editing, setEditing] = useState(null)
-  const [form, setForm] = useState(EMPTY_FORM)
-  const queryClient = useQueryClient()
+  const { page, limit, offset, goToPage } = usePagination(10);
+  const [searchParams] = useSearchParams();
+  const headerSearch = searchParams.get("search") || "";
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState(null);
+  const [form, setForm] = useState(EMPTY_FORM);
+  const queryClient = useQueryClient();
 
-  const { data, isLoading } = useQuery({
-    queryKey: ['products', limit, offset],
-    queryFn: () => getProducts({ limit, offset }),
-  })
+  const { data, isLoading, isError, error, refetch } = useQuery({
+    queryKey: ["products", limit, offset, headerSearch],
+    queryFn: () => getProducts({ limit, offset, search: headerSearch || undefined }),
+  });
 
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: ['products'] })
+  const invalidate = () => queryClient.invalidateQueries({ queryKey: ["products"] });
 
   const createMut = useMutation({
     mutationFn: createProduct,
     onSuccess: () => {
-      toast.success('تمت إضافة المنتج')
-      invalidate()
-      closeModal()
+      toast.success("تمت إضافة المنتج");
+      invalidate();
+      closeModal();
     },
-    onError: (e) => toast.error(e?.message || 'فشلت العملية'),
-  })
+    onError: (e) => toast.error(toErrorMessage(e, "فشلت العملية")),
+  });
 
   const updateMut = useMutation({
     mutationFn: ({ id, data }) => updateProduct(id, data),
     onSuccess: () => {
-      toast.success('تم تحديث المنتج')
-      invalidate()
-      closeModal()
+      toast.success("تم تحديث المنتج");
+      invalidate();
+      closeModal();
     },
-    onError: (e) => toast.error(e?.message || 'فشلت العملية'),
-  })
+    onError: (e) => toast.error(toErrorMessage(e, "فشلت العملية")),
+  });
 
   const deleteMut = useMutation({
     mutationFn: deleteProduct,
     onSuccess: () => {
-      toast.success('تم حذف المنتج')
-      invalidate()
+      toast.success("تم حذف المنتج");
+      invalidate();
     },
-    onError: (e) => toast.error(e?.message || 'فشلت العملية'),
-  })
+    onError: (e) => toast.error(toErrorMessage(e, "فشلت العملية")),
+  });
 
   const scanLookupMut = useMutation({
     mutationFn: async (code) => {
-      const data = await scanBarcode(code)
-      if (data.success && data.data?.product) {
-        return data.data.product
-      }
-      return null
+      const data = await scanBarcode(code);
+      if (data.success && data.data?.product) return data.data.product;
+      return null;
     },
     onSuccess: (product, code) => {
       if (product) {
-        openEdit(product)
-        toast.success(`تم العثور على "${product.name}"`)
+        openEdit(product);
+        toast.success(`تم العثور على «${product.name}»`);
       } else {
-        setEditing(null)
-        setForm({ ...EMPTY_FORM, barcode: code })
-        setModalOpen(true)
-        toast('منتج جديد، أكمل بياناته', { icon: '🆕' })
+        setEditing(null);
+        setForm({ ...EMPTY_FORM, barcode: code });
+        setModalOpen(true);
+        toast.info("منتج جديد، أكمل بياناته");
       }
     },
-    onError: () => toast.error('فشل البحث عن المنتج'),
-  })
+    onError: () => toast.error("فشل البحث عن المنتج"),
+  });
 
   const handleScan = (code) => {
     if (modalOpen) {
-      setForm((f) => ({ ...f, barcode: code }))
-      return
+      setForm((f) => ({ ...f, barcode: code }));
+      return;
     }
-    scanLookupMut.mutate(code)
-  }
+    scanLookupMut.mutate(code);
+  };
 
   const openCreate = () => {
-    setEditing(null)
-    setForm(EMPTY_FORM)
-    setModalOpen(true)
-  }
+    setEditing(null);
+    setForm(EMPTY_FORM);
+    setModalOpen(true);
+  };
 
   const openEdit = (product) => {
-    setEditing(product)
+    setEditing(product);
     setForm({
-      name: product.name || '',
-      cost_price: product.latest_cost_price || product.cost_price || '',
-      initial_quantity: product.current_stock || product.initial_quantity || '0',
-      barcode: product.barcode || '',
-      category: product.category || '',
-      min_stock_alert: product.min_stock_alert || '5',
-    })
-    setModalOpen(true)
-  }
+      name: product.name || "",
+      cost_price: product.latest_cost_price || product.cost_price || "",
+      initial_quantity: product.current_stock || product.initial_quantity || "0",
+      barcode: product.barcode || "",
+      category: product.category || "",
+      min_stock_alert: product.min_stock_alert || "5",
+    });
+    setModalOpen(true);
+  };
 
   const closeModal = () => {
-    setModalOpen(false)
-    setEditing(null)
-    setForm(EMPTY_FORM)
-  }
+    setModalOpen(false);
+    setEditing(null);
+    setForm(EMPTY_FORM);
+  };
 
   const handleSubmit = (e) => {
-    e.preventDefault()
+    e.preventDefault();
+    const payload = withDefaults(
+      {
+        name: form.name.trim(),
+        cost_price: Number(form.cost_price),
+        initial_quantity: Number(form.initial_quantity) || 0,
+        barcode: form.barcode,
+        category: form.category,
+        min_stock_alert: Number(form.min_stock_alert),
+      },
+      DEFAULTS
+    );
+    if (editing) updateMut.mutate({ id: editing.id, data: payload })
+    else createMut.mutate(payload);
+  };
 
-    const payload = {
-      name: form.name.trim(),
-      cost_price: parseFloat(form.cost_price),
-      initial_quantity: parseInt(form.initial_quantity) || 0,
-      barcode: form.barcode || null,
-      category: form.category.trim() || null,
-      min_stock_alert: parseInt(form.min_stock_alert) || 5,
-    }
-
-    if (editing) {
-      updateMut.mutate({ id: editing.id, data: payload })
-    } else {
-      createMut.mutate(payload)
-    }
-  }
-
-  const products = data?.products || []
-  const total = data?.total ?? products.length
+  const products = data?.products || [];
+  const total = data?.total ?? products.length;
 
   const columns = [
-    { key: 'name', header: 'المنتج' },
-    { key: 'category', header: 'التصنيف', render: (r) => r.category || '—' },
-    { key: 'barcode', header: 'الباركود', render: (r) => r.barcode || '—' },
+    { key: "name", header: "المنتج", align: "left" },
     {
-      key: 'latest_cost_price',
-      header: 'سعر الشراء',
-      render: (r) => `${Number(r.latest_cost_price || 0).toFixed(3)} د.ت`
+      key: "category",
+      header: "التصنيف",
+      align: "left",
+      render: (r) => r.category || "—",
     },
-    { key: 'current_stock', header: 'الكمية' },
     {
-      key: 'actions',
-      header: '',
+      key: "barcode",
+      header: "الباركود",
+      align: "left",
+      render: (r) => (r.barcode ? <Bidi text={r.barcode} className="tabular" /> : "—"),
+    },
+    {
+      key: "latest_cost_price",
+      header: "سعر الشراء",
+      numeric: true,
+      render: (r) => `${formatMoney(r.latest_cost_price)} د.ت`,
+    },
+    { key: "current_stock", header: "الكمية", numeric: true },
+    {
+      key: "actions",
+      header: "",
+      align: "left",
       render: (r) => (
-        <div className="flex gap-2">
+        <div className="flex items-center gap-1">
           <button
             onClick={() => openEdit(r)}
-            className="text-blue-500 hover:text-blue-700 text-xs p-1 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded"
+            aria-label="تعديل"
+            className="text-ink-2 hover:text-accent rounded-md p-1.5 hover:bg-sunken transition-colors"
           >
-            <i className="fa-solid fa-pen" />
+            <Icon name="pencil" size={16} />
           </button>
           <button
             onClick={() => {
-              if (confirm(`هل أنت متأكد من حذف المنتج "${r.name}"؟`)) {
-                deleteMut.mutate(r.id)
+              if (confirm(`هل أنت متأكد من حذف المنتج «${r.name}»؟`)) {
+                deleteMut.mutate(r.id);
               }
             }}
-            className="text-rose-500 hover:text-rose-700 text-xs p-1 hover:bg-rose-50 dark:hover:bg-rose-900/20 rounded"
+            aria-label="حذف"
+            className="text-ink-2 hover:text-danger rounded-md p-1.5 hover:bg-sunken transition-colors"
           >
-            <i className="fa-solid fa-trash" />
+            <Icon name="trash" size={16} />
           </button>
         </div>
       ),
     },
-  ]
+  ];
 
   return (
     <>
       <PageHeader
         title="المنتجات"
         subtitle="إدارة قائمة المنتجات والأسعار والتصنيفات"
+        icon="laptop"
         action={
-          <Button icon="fa-solid fa-plus" onClick={openCreate}>
+          <Button icon="plus" onClick={openCreate}>
             إضافة منتج
           </Button>
         }
@@ -271,24 +265,34 @@ export default function Products() {
         />
       </Card>
 
-      <Card>
-        <DataTable
-          columns={columns}
-          rows={products}
-          loading={isLoading}
-          emptyText="لا توجد منتجات"
-        />
-        <Pagination page={page} limit={limit} total={total} onPageChange={goToPage} />
-      </Card>
+      <DataTable
+        columns={columns}
+        rows={products}
+        loading={isLoading}
+        error={isError ? toErrorMessage(error, "فشل تحميل المنتجات") : null}
+        onRetry={() => refetch()}
+        emptyText="لا توجد منتجات"
+        emptyAction={
+          <Button icon="plus" onClick={openCreate}>
+            إضافة أول منتج
+          </Button>
+        }
+      />
+      <Pagination page={page} limit={limit} total={total} onPageChange={goToPage} />
 
       <Modal
         open={modalOpen}
         onClose={closeModal}
-        title={editing ? 'تعديل منتج' : 'إضافة منتج'}
+        title={editing ? "تعديل منتج" : "إضافة منتج"}
         footer={
           <>
-            <Button variant="ghost" onClick={closeModal}>إلغاء</Button>
-            <Button onClick={handleSubmit} loading={createMut.isPending || updateMut.isPending}>
+            <Button variant="ghost" onClick={closeModal}>
+              إلغاء
+            </Button>
+            <Button
+              onClick={handleSubmit}
+              loading={createMut.isPending || updateMut.isPending}
+            >
               حفظ
             </Button>
           </>
@@ -336,5 +340,5 @@ export default function Products() {
         </form>
       </Modal>
     </>
-  )
+  );
 }
