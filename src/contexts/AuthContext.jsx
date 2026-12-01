@@ -1,11 +1,10 @@
 // src/contexts/AuthContext.jsx
 import { createContext, useContext, useEffect, useState, useCallback } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from '@/lib/router'
 import toast from '../lib/toast'
 import { login as loginApi } from '../api/endpoints'
 
 const AuthContext = createContext(null)
-const API_URL = 'https://opalex1234.vercel.app'
 
 const calculateDaysLeft = (expiresAt) => {
   if (!expiresAt) return 0
@@ -19,16 +18,30 @@ const calculateDaysLeft = (expiresAt) => {
   }
 }
 
+// Session is validated via the same relative /api path the rest of the app
+// uses — the Next.js server proxies it to the backend, so we never hardcode
+// the backend host here.
+
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => {
-    const raw = localStorage.getItem('pos_user')
-    return raw ? JSON.parse(raw) : null
-  })
-  const [token, setToken] = useState(() => localStorage.getItem('pos_token'))
-  const [permissions, setPermissions] = useState(() => {
-    const raw = localStorage.getItem('pos_permissions')
-    return raw ? JSON.parse(raw) : {}
-  })
+  // SSR-safe: localStorage only exists in the browser. On the server these
+  // start empty and are populated on mount.
+  const readLS = (key, fallback) => {
+    if (typeof window === "undefined") return fallback;
+    try {
+      const raw = window.localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch {
+      return fallback;
+    }
+  };
+  const readLSRaw = (key, fallback = null) => {
+    if (typeof window === "undefined") return fallback;
+    return window.localStorage.getItem(key) ?? fallback;
+  };
+
+  const [user, setUser] = useState(() => readLS("pos_user", null));
+  const [token, setToken] = useState(() => readLSRaw("pos_token"));
+  const [permissions, setPermissions] = useState(() => readLS("pos_permissions", {}));
   const [serverStatus, setServerStatus] = useState('primary')
   const [initializing, setInitializing] = useState(true)
   const navigate = useNavigate()
@@ -47,7 +60,6 @@ export function AuthProvider({ children }) {
     const planType = newUser.planType || newUser.plan_type || 'basic'
 
     const isBasic = planType === 'basic' || planType === 'trial'
-    const isMedium = planType === 'medium'
     const isAdvanced = planType === 'premium' || planType === 'pro' || planType === 'enterprise'
 
     const planPermissions = {
@@ -109,7 +121,7 @@ export function AuthProvider({ children }) {
           headers: { 'Authorization': `Bearer ${token}` }
         }).catch(() => {})
       }
-    } catch (e) {
+    } catch {
       // Ignore server logout errors
     }
     
@@ -130,7 +142,7 @@ export function AuthProvider({ children }) {
       const token = localStorage.getItem('pos_token')
       if (!token) return false
 
-      const response = await fetch(`${API_URL}/api/auth/validate-session`, {
+      const response = await fetch('/api/auth/validate-session', {
         headers: { 'Authorization': `Bearer ${token}` }
       })
       
@@ -154,7 +166,6 @@ export function AuthProvider({ children }) {
         setUser(updatedUser)
         
         const isBasic = planType === 'basic' || planType === 'trial'
-        const isMedium = planType === 'medium'
         const isAdvanced = planType === 'premium' || planType === 'pro' || planType === 'enterprise'
 
         const newPermissions = {
@@ -231,6 +242,25 @@ export function AuthProvider({ children }) {
 
 export function useAuth() {
   const ctx = useContext(AuthContext)
-  if (!ctx) throw new Error('useAuth must be used within AuthProvider')
+  // During SSR / build-time page-data collection the provider may not be in
+  // the tree yet. Return a safe default instead of throwing, so pages can
+  // render. At runtime the real AuthProvider is always present.
+  if (!ctx) {
+    return {
+      user: null,
+      token: null,
+      permissions: {},
+      isAuthenticated: false,
+      serverStatus: "primary",
+      initializing: true,
+      login: () => Promise.reject(new Error("AuthProvider not ready")),
+      logout: () => {},
+      refreshUserData: () => Promise.resolve(false),
+      updateUserToken: () => {},
+      isManager: false,
+      isEmployee: false,
+      isClient: false,
+    };
+  }
   return ctx
 }

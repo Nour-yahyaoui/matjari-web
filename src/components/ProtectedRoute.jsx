@@ -1,4 +1,4 @@
-import { Navigate } from "react-router-dom";
+import { Navigate } from "@/lib/router";
 import { useAuth } from "../contexts/AuthContext";
 import Icon from "./UI/Icon";
 
@@ -7,7 +7,7 @@ export default function ProtectedRoute({ children }) {
 
   if (initializing) {
     return (
-      <div className="h-screen w-full flex items-center justify-center bg-paper">
+      <div className="h-screen w-full flex items-center justify-center bg-canvas">
         <Icon name="spinner" size={28} className="animate-spin text-accent" />
       </div>
     );

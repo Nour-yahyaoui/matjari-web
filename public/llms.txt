@@ -1,0 +1,31 @@
+# Matjari
+
+> Matjari est la plateforme complète de point de vente et de gestion de stock pour les commerces de Tunisie. Gérez vos produits, ventes, commandes, stock, créances, employés et finances depuis un seul tableau de bord.
+
+## Résumé
+
+Matjari est une application web de point de vente (POS) multilingue (français / arabe) conçue pour les commerces tunisiens. Elle couvre la gestion complète du quotidien d'un magasin : catalogue de produits, caisse et ventes, commandes clients, gestion des lots de stock, suivi des créances (dettes), gestion des employés et des salaires, rapports financiers et tableaux de bord de suivi.
+
+## Fonctionnalités
+
+- **Tableau de bord** — revenus du jour, profit, ventes, commandes en attente, créances, pertes.
+- **Produits** — catalogue, code-barres, catégories, alertes de stock minimum, prix d'achat.
+- **Ventes** — enregistrement de ventes, prix de vente, suivi du profit par vente.
+- **Commandes** — création de commandes clients, gestion des statuts (en attente, confirmée, en préparation, prête, livrée, annulée).
+- **Stock** — gestion des lots de stock, ajout de stock, suivi des mouvements, déclaration des pertes/dégâts.
+- **Créances** — suivi des dettes clients, échéances, paiements et solde.
+- **Employés** — gestion du personnel, codes d'accès, salaires journaliers.
+- **Finances** — revenus, coûts, profits et pertes agrégés par jour.
+- **Magasins** — gestion multi-magasins (plan premium).
+
+## Plans
+
+- **Essai / Basic** — dashboard, produits, stock, ventes, commandes.
+- **Medium** — créances, employés.
+- **Premium** — finances, magasins multiples, clients, analyses.
+
+## Liens
+
+- Site : https://matjari.app
+- Documentation : https://matjari.app
+- Application : https://matjari.app/login

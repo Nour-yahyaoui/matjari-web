@@ -40,6 +40,7 @@ export function Input({
   required,
   className = "",
   id,
+  rightSlot,
   ...props
 }) {
   const inputId = id || props.name;
@@ -65,9 +66,14 @@ export function Input({
           aria-invalid={error || undefined}
           className={`${BASE} ${icon ? "ps-10" : ""} ${
             error ? "border-danger focus:border-danger" : "border-rule"
-          }`}
+          } ${rightSlot ? "pe-10" : ""}`}
           {...props}
         />
+        {rightSlot && (
+          <div className="absolute inset-y-0 end-0 my-auto flex items-center pe-3 pointer-events-none">
+            {rightSlot}
+          </div>
+        )}
       </div>
     </Field>
   );

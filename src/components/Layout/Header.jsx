@@ -1,16 +1,19 @@
-// src/components/Layout/Header.jsx
+"use client";
+
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { useTheme } from "../../contexts/ThemeContext";
-import { useAuth } from "../../contexts/AuthContext";
+import { useNavigate } from "@/lib/router";
+import { useTheme } from "@/contexts/ThemeContext";
+import { useAuth } from "@/contexts/AuthContext";
+import { useI18n } from "@/i18n/I18nContext";
 import Icon from "../UI/Icon";
 import Bidi from "../UI/Bidi";
-import { planLabel } from "../../lib/constants";
-import { initials, formatDate } from "../../lib/format";
+import { planLabel } from "@/lib/constants";
+import { initials, formatDate } from "@/lib/format";
 
 export default function Header({ onHamburgerClick }) {
   const { theme, toggleTheme } = useTheme();
   const { user, permissions, logout } = useAuth();
+  const { t, isAr, otherLang, toggle: toggleLang } = useI18n();
   const [menuOpen, setMenuOpen] = useState(false);
   const [query, setQuery] = useState("");
   const navigate = useNavigate();
@@ -25,14 +28,12 @@ export default function Header({ onHamburgerClick }) {
     return () => document.removeEventListener("mousedown", onClick);
   }, [menuOpen]);
 
-  const name = user?.fullName || user?.name || "مستخدم";
+  const name = user?.fullName || user?.name || "—";
 
   const handleSearch = (e) => {
     e.preventDefault();
     const q = query.trim();
     if (!q) return;
-    // Barcode-looking strings go straight to the POS scanner; everything else
-    // to the product catalogue's search.
     navigate(/^\d+$/.test(q) ? `/sales?scan=${encodeURIComponent(q)}` : `/products?search=${encodeURIComponent(q)}`);
     setQuery("");
   };
@@ -43,7 +44,7 @@ export default function Header({ onHamburgerClick }) {
       <div className="flex items-center gap-2.5">
         <button
           onClick={onHamburgerClick}
-          aria-label="القائمة"
+          aria-label={t("nav.section.main")}
           className="lg:hidden text-ink-2 hover:text-ink rounded-md p-2 hover:bg-sunken transition-colors"
         >
           <Icon name="menu" size={20} />
@@ -52,7 +53,7 @@ export default function Header({ onHamburgerClick }) {
           <Icon name="store" size={18} />
         </div>
         <span className="text-base font-semibold text-ink hidden sm:block truncate max-w-[160px]">
-          <Bidi text={user?.storeName || "متجري"} />
+          <Bidi text={user?.storeName || t("app.name")} />
         </span>
       </div>
 
@@ -67,18 +68,28 @@ export default function Header({ onHamburgerClick }) {
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="ابحث عن منتج، عميل، أو فاتورة..."
-          aria-label="بحث"
+          placeholder={t("common.search")}
+          aria-label={t("common.search")}
           className="w-full px-10 py-2 bg-surface-2 border border-rule rounded-md text-sm text-ink placeholder:text-muted/70 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent"
         />
       </form>
 
       {/* Right cluster */}
       <div className="flex items-center gap-1.5 sm:gap-2">
+        {/* Language switch — visible French/Arabic toggle */}
+        <button
+          onClick={toggleLang}
+          aria-label={isAr ? otherLang.label : otherLang.label}
+          title={isAr ? t("lang.switchTo") : t("lang.switchTo")}
+          className="text-xs font-semibold text-ink-2 hover:text-accent hover:bg-accent-soft rounded-md px-2.5 py-1.5 transition-colors"
+        >
+          {isAr ? "FR" : "ع"}
+        </button>
+
         <button
           onClick={toggleTheme}
-          aria-label={theme === "dark" ? "الوضع النهاري" : "الوضع الليلي"}
-          title={theme === "dark" ? "الوضع النهاري" : "الوضع الليلي"}
+          aria-label={t("theme.toggle")}
+          title={t("theme.toggle")}
           className="text-ink-2 hover:text-ink rounded-md p-2 hover:bg-sunken transition-colors"
         >
           <Icon name={theme === "dark" ? "sun" : "moon"} size={18} />
@@ -103,19 +114,19 @@ export default function Header({ onHamburgerClick }) {
           {menuOpen && (
             <div
               role="menu"
-              className="absolute end-0 top-full mt-2 w-64 bg-surface border border-rule rounded-lg shadow-md p-4 animate-pop-in z-40"
+              className="absolute end-0 top-full mt-2 w-64 bg-surface border border-rule rounded-lg shadow-md p-4 animate-scale-in z-40"
             >
               <div className="text-xs space-y-1.5 mb-3 pb-3 border-b border-rule">
                 <div className="flex justify-between gap-2 text-muted">
-                  <span>الخطة</span>
+                  <span>{t("dashboard.plan")}</span>
                   <span className="font-semibold text-accent">
                     <Bidi text={permissions?.planName || planLabel(user?.planType) || "—"} />
                   </span>
                 </div>
                 {permissions?.planExpiry && (
                   <div className="flex justify-between gap-2 text-muted">
-                    <span>تنتهي في</span>
-                    <span className="font-semibold text-ink tabular">{formatDate(permissions.planExpiry)}</span>
+                    <span>{t("dashboard.expiresAt")}</span>
+                    <span className="font-semibold text-ink tabular-nums">{formatDate(permissions.planExpiry)}</span>
                   </div>
                 )}
                 {permissions?.daysLeft != null && (
@@ -124,7 +135,7 @@ export default function Header({ onHamburgerClick }) {
                       permissions.daysLeft <= 7 ? "text-danger" : "text-success"
                     }`}
                   >
-                    متبقي {permissions.daysLeft} يومًا
+                    {permissions.daysLeft} {isAr ? "يوم" : "jour"}
                   </div>
                 )}
               </div>
@@ -137,7 +148,7 @@ export default function Header({ onHamburgerClick }) {
                 role="menuitem"
                 className="w-full flex items-center justify-center gap-2 text-danger hover:bg-danger-soft py-2 rounded-md transition-colors text-sm font-medium"
               >
-                <Icon name="logout" size={16} /> تسجيل الخروج
+                <Icon name="logout" size={16} /> {t("logout.action")}
               </button>
             </div>
           )}

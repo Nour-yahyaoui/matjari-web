@@ -1,0 +1,19 @@
+{
+  "name": "Matjari — Point de vente et gestion de stock",
+  "short_name": "Matjari",
+  "description": "Plateforme complète de point de vente : produits, ventes, commandes, stock, créances et employés.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4f6fb",
+  "theme_color": "#f97316",
+  "lang": "fr",
+  "dir": "rtl",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
