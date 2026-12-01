@@ -4,7 +4,9 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 
-export default function HomeWrapper() {
+// Inner component rendered INSIDE AuthShell so useAuth() gets the real
+// AuthProvider context (not the safe default).
+function Redirector() {
   const { isAuthenticated, initializing } = useAuth();
   const router = useRouter();
 
@@ -14,10 +16,16 @@ export default function HomeWrapper() {
   }, [isAuthenticated, initializing, router]);
 
   return (
+    <div className="h-screen w-full flex items-center justify-center bg-canvas">
+      <div className="animate-fade-in text-muted text-sm">Matjari</div>
+    </div>
+  );
+}
+
+export default function HomeWrapper() {
+  return (
     <AuthShell>
-      <div className="h-screen w-full flex items-center justify-center bg-canvas">
-        <div className="animate-fade-in text-muted text-sm">Matjari</div>
-      </div>
+      <Redirector />
     </AuthShell>
   );
 }
