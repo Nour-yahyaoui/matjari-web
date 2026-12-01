@@ -1,8 +1,9 @@
 "use client";
 
 // src/components/Layout/DashboardLayout.jsx
-// App-shell for authenticated pages: header + collapsible/resizable sidebar +
-// main content. Written for the Next.js App Router — receives `children`.
+// Mobile-first app shell: sidebar is off-canvas by default, content fills
+// the screen. Desktop enhancements (persistent sidebar, wider padding) layer
+// on at sm/md/lg breakpoints.
 
 import { useState } from "react";
 import Header from "./Header";
@@ -26,7 +27,7 @@ export default function DashboardLayout({ children }) {
       <div className="flex flex-1 overflow-hidden relative">
         <Sidebar mobileOpen={sidebarOpen} onCloseMobile={() => setSidebarOpen(false)} />
 
-        <main className="flex-1 bg-canvas p-4 sm:p-6 overflow-y-auto flex flex-col gap-5 sm:gap-6 min-w-0">
+        <main className="flex-1 bg-canvas p-3 sm:p-4 md:p-6 overflow-y-auto flex flex-col gap-3 sm:gap-5 md:gap-6 min-w-0">
           {children}
         </main>
       </div>
