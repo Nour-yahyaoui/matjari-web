@@ -18,7 +18,7 @@ import { usePagination } from "../hooks/usePagination";
 import { formatMoney, formatDateTime } from "../lib/format";
 import { toErrorMessage } from "../lib/payload";
 
-const API_URL = "https://opalex1234.vercel.app";
+const API_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "https://matjari-backend.vercel.app";
 const getToken = () => localStorage.getItem("pos_token");
 
 async function apiCall(endpoint, options = {}) {
@@ -69,7 +69,7 @@ export default function Sales() {
 
       <div className="flex gap-2 mb-4 flex-wrap">
         <TabButton active={tab === "pos"} onClick={() => setTab("pos")} icon="cart" label="نقطة البيع" />
-        <TabButton active={tab === "history"} onClick={() => setTab("history")} icon="clock" label="سجل المبيعات" />
+        <TabButton active={tab === "history"} onClick={() => setTab("history")} icon="watch" label="سجل المبيعات" />
       </div>
 
       {tab === "pos" ? <PosPanel /> : <SalesHistory />}

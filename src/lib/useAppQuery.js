@@ -24,6 +24,8 @@ export function useAppQuery(options) {
     let active = true;
     setState((s) => ({ ...s, isFetching: true }));
 
+    // In TanStack Query v5, fetchQuery resolves to the data directly (TData),
+    // NOT a query object. So `result` IS the data — do NOT access result.data.
     queryClient
       .fetchQuery({
         ...optionsRef.current,
@@ -31,7 +33,7 @@ export function useAppQuery(options) {
       .then((result) => {
         if (active) {
           setState({
-            data: result.data,
+            data: result,
             error: null,
             isLoading: false,
             isFetching: false,
@@ -60,7 +62,7 @@ export function useAppQuery(options) {
     // Re-fetch after invalidation
     const result = await queryClient.fetchQuery(optionsRef.current);
     setState({
-      data: result.data,
+      data: result,
       error: null,
       isLoading: false,
       isFetching: false,

@@ -84,7 +84,7 @@ export const scanBarcode = async (barcode, action = "pos-add") => {
   }
 
   const response = await fetch(
-    `/api/barcode?barcode=${encodeURIComponent(barcode)}&action=${action}`,
+    `${process.env.NEXT_PUBLIC_BACKEND_URL || "https://matjari-backend.vercel.app"}/api/barcode?barcode=${encodeURIComponent(barcode)}&action=${action}`,
     {
       headers: {
         Authorization: `Bearer ${token}`,

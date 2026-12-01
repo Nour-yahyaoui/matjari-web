@@ -98,11 +98,11 @@ export default function Financials() {
 
   return (
     <>
-      <PageHeader title="التقارير المالية" subtitle="إحصاءات يومية وشهرية وأرباح وخسائر" icon="chart" />
+      <PageHeader title="التقارير المالية" subtitle="إحصاءات يومية وشهرية وأرباح وخسائر" icon="chart-bar" />
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <KpiCard label="إجمالي الإيرادات" value={`${formatMoney(safeSummary.total_revenue)} د.ت`} icon="money" iconBg="bg-accent-soft" iconColor="text-accent" />
-        <KpiCard label="إجمالي الربح" value={`${formatMoney(safeSummary.total_profit)} د.ت`} icon="chart" iconBg="bg-success-soft" iconColor="text-success" />
+        <KpiCard label="إجمالي الربح" value={`${formatMoney(safeSummary.total_profit)} د.ت`} icon="chart-bar" iconBg="bg-success-soft" iconColor="text-success" />
         <KpiCard label="صافي الربح" value={`${formatMoney(safeSummary.net_profit)} د.ت`} icon="circleDollar" iconBg="bg-accent-soft" iconColor="text-accent" />
         <KpiCard label="إجمالي المبيعات" value={safeSummary.total_sales} icon="cart" iconBg="bg-info-soft" iconColor="text-info" />
       </div>

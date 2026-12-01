@@ -20,7 +20,7 @@ import {
 } from "../lib/constants";
 import { withDefaults, toErrorMessage } from "../lib/payload";
 
-const API_URL = "https://opalex1234.vercel.app";
+const API_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "https://matjari-backend.vercel.app";
 const getToken = () => localStorage.getItem("pos_token");
 
 async function apiCall(endpoint, options = {}) {

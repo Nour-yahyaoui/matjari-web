@@ -222,9 +222,9 @@ export default function Dashboard() {
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <GlobalStat label="إجمالي الإيرادات" value={`${formatMoney(globalStats?.total?.total_revenue)} د.ت`} icon="money" color="text-accent" />
-            <GlobalStat label="إجمالي الأرباح" value={`${formatMoney(globalStats?.total?.total_profit)} د.ت`} icon="chart" color="text-success" />
+            <GlobalStat label="إجمالي الأرباح" value={`${formatMoney(globalStats?.total?.total_profit)} د.ت`} icon="chart-bar" color="text-success" />
             <GlobalStat label="إجمالي المبيعات" value={globalStats?.total?.total_sales || 0} icon="cart" color="text-info" />
-            <GlobalStat label="إجمالي الديون" value={`${formatMoney(globalStats?.total?.total_debts)} د.ت`} icon="hand" color="text-danger" />
+            <GlobalStat label="إجمالي الديون" value={`${formatMoney(globalStats?.total?.total_debts)} د.ت`} icon="hand-coins" color="text-danger" />
           </div>
         </Card>
       )}
