@@ -20,7 +20,7 @@ import { formatMoney } from "../lib/format";
 import { withDefaults, toErrorMessage } from "../lib/payload";
 import { useSearchParams } from "@/lib/router";
 
-const API_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "https://matjari-backend.vercel.app";
+const API_URL = "";
 const getToken = () => localStorage.getItem("pos_token");
 
 async function apiCall(endpoint, options = {}) {
